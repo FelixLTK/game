@@ -1,1 +1,3406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HKUST Tchoukball: S.H. Ho Sports Hall</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Oswald', 'Chakra Petch', sans-serif;
+      --font-sport: 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #030b1a;
+      color: #f8fafc;
+      font-family: var(--font-body);
+      overflow: hidden;
+      touch-action: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    .font-broadcast {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+    }
+    .font-sport {
+      font-family: var(--font-sport);
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-hkust {
+      background: rgba(4, 18, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 20, 46, 0.75);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #fbbf24;
+      border-radius: 9999px;
+    }
+    @keyframes popBanner {
+      0% { transform: translate(-50%, -18px) scale(0.86); opacity: 0; }
+      14% { transform: translate(-50%, 0px) scale(1.03); opacity: 1; }
+      84% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -10px) scale(0.96); opacity: 0; }
+    }
+    .callout-animate {
+      animation: popBanner 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .thumb-pad {
+      transition: transform 0.07s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.1s ease-out;
+      touch-action: none;
+    }
+    .thumb-pad:active, .thumb-pad.pressed {
+      transform: scale(0.91);
+      filter: brightness(1.18);
+    }
+  </style>
+</head>
+<body class="w-full h-[100dvh] flex flex-col relative bg-[#030b1a]">
 
+  <!-- TOP HKUST BROADCAST SCORE BUG & FITB TELEMETRY HUD -->
+  <header id="hudBar" class="w-full z-20 px-2 sm:px-4 pt-1.5 sm:pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
+    <!-- Broadcast Score Bug -->
+    <div class="pointer-events-auto flex items-stretch glass-hkust rounded-2xl overflow-hidden">
+      <!-- HKUST Navy & Gold -->
+      <div class="relative flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 bg-gradient-to-r from-[#003366]/90 to-transparent border-r border-slate-700/70">
+        <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>
+        <div class="flex flex-col leading-none">
+          <span class="font-broadcast font-bold text-xs sm:text-sm tracking-wider text-amber-300">HKUST NAVY</span>
+          <span id="hudActiveCaptain" class="text-[9px] font-sport text-cyan-200">MATTHEW (LW)</span>
+        </div>
+        <span id="hudScore1" class="font-broadcast font-bold text-xl sm:text-2xl text-white ml-1">0</span>
+        <div id="hudPossBar1" class="absolute bottom-0 left-0 right-0 h-[3px] bg-amber-400 transition-opacity duration-200"></div>
+      </div>
+
+      <!-- Center Arena Telemetry -->
+      <div class="px-2 sm:px-3 py-0.5 sm:py-1 flex flex-col items-center justify-center bg-slate-950/85 min-w-[78px] sm:min-w-[98px]">
+        <span id="hudModeBadge" class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-amber-400">FIRST TO 15</span>
+        <div class="flex items-center gap-1.5">
+          <span id="hudTimer" class="font-sport font-bold text-xs sm:text-sm text-slate-200 leading-tight">S.H. HO HALL</span>
+        </div>
+      </div>
+
+      <!-- HKUST Red Bird Squad -->
+      <div class="relative flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 bg-gradient-to-l from-rose-900/70 to-transparent border-l border-slate-700/70">
+        <span id="hudScore2" class="font-broadcast font-bold text-xl sm:text-2xl text-white mr-1">0</span>
+        <div class="flex flex-col items-end leading-none">
+          <span class="font-broadcast font-bold text-xs sm:text-sm tracking-wider text-rose-300">RED BIRDS</span>
+          <span class="text-[9px] font-sport text-rose-200/80">SQUAD B</span>
+        </div>
+        <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]"></span>
+        <div id="hudPossBar2" class="absolute bottom-0 left-0 right-0 h-[3px] bg-rose-500 opacity-0 transition-opacity duration-200"></div>
+      </div>
+    </div>
+
+    <!-- FITB 3-STEP / 3-SEC / 3-PASS / 3-FRAME / ANGLE COUNTERS -->
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 glass-hkust rounded-2xl px-2.5 sm:px-3 py-1 sm:py-1.5">
+      <!-- 3-Step Limit -->
+      <div class="flex items-center gap-1 pr-1.5 sm:pr-2 border-r border-slate-700/80" title="Official FITB Rule: Max 3 steps while holding the ball">
+        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">STEP</span>
+        <div id="hudStepPips" class="flex gap-0.5 sm:gap-1">
+          <span class="w-2 h-2 rounded-full bg-slate-700 transition-all"></span>
+          <span class="w-2 h-2 rounded-full bg-slate-700 transition-all"></span>
+          <span class="w-2 h-2 rounded-full bg-slate-700 transition-all"></span>
+        </div>
+        <span id="hudStepText" class="font-sport font-bold text-[11px] sm:text-xs text-cyan-300">0/3</span>
+      </div>
+
+      <!-- 3-Second Hold Timer -->
+      <div class="flex items-center gap-1 pr-1.5 sm:pr-2 border-r border-slate-700/80" title="Official FITB Rule: Max 3.0 seconds holding the ball">
+        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">TIME</span>
+        <span id="hudHoldText" class="font-sport font-bold text-[11px] sm:text-xs text-emerald-300">0.0s</span>
+      </div>
+
+      <!-- 3-Pass Limit -->
+      <div class="flex items-center gap-1 pr-1.5 sm:pr-2 border-r border-slate-700/80" title="Official FITB Rule: Max 3 passes per possession before shooting">
+        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">PASS</span>
+        <span id="hudPassText" class="font-sport font-bold text-[11px] sm:text-xs text-slate-200">0/3</span>
+      </div>
+
+      <!-- Consecutive Frame Streak -->
+      <div class="flex items-center gap-1 pr-1.5 sm:pr-2 border-r border-slate-700/80" title="Official FITB Rule: Max 3 consecutive shots on the same frame by both teams combined">
+        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">FRM</span>
+        <span id="hudFrameStreak" class="font-sport font-bold text-[11px] sm:text-xs px-1.5 py-0.5 rounded bg-slate-800/90 text-emerald-300 border border-slate-700">0/3</span>
+      </div>
+
+      <!-- Live Attack Angle Telemetry (0° Baseline to 120° Reverse) -->
+      <div class="hidden sm:flex items-center gap-1 pr-1.5 border-r border-slate-700/80" title="Live Attack Angle: 0° = Baseline Corner | 120° = Reverse Over-Zone Cut">
+        <span class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">ANG</span>
+        <span id="hudShotAngle" class="font-sport font-bold text-[11px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700">--°</span>
+      </div>
+
+      <!-- Red Bird Overdrive Meter -->
+      <div class="flex items-center gap-1.5" title="Red Bird Overdrive: Fill to 100% via passes, catches & 0°/120° shots for unstoppable smash">
+        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-amber-400 font-bold">🔥 OD</span>
+        <div class="w-10 sm:w-14 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="hudOverdriveBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-150" style="width: 25%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
+      <button id="btnToggleCam" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl glass-hkust hover:bg-slate-800/90 text-xs font-bold text-amber-300 transition active:scale-95" title="Toggle Full Court / Action Cam Zoom">
+        🎥 <span id="camLabel" class="hidden md:inline">Auto</span>
+      </button>
+      <button id="btnToggleTouchUI" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl glass-hkust hover:bg-slate-800/90 text-xs font-bold text-emerald-300 transition active:scale-95" title="Toggle On-Screen Touch Controls">
+        🎮
+      </button>
+      <button id="btnRulesModal" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl glass-hkust hover:bg-slate-800/90 text-xs font-semibold text-amber-300 flex items-center gap-1 transition active:scale-95">
+        <span>📖</span><span class="hidden md:inline">Rules</span>
+      </button>
+      <button id="btnToggleAudio" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl glass-hkust hover:bg-slate-800/90 text-xs font-semibold text-slate-200 transition active:scale-95" title="Toggle Sound">
+        🔊
+      </button>
+      <button id="btnPauseMenu" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl glass-hkust hover:bg-slate-800/90 text-xs font-semibold text-slate-200 transition active:scale-95">
+        ⚙️ <span class="hidden sm:inline">Roster</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- REFEREE LIVE CALLOUT BANNER -->
+  <div id="calloutContainer" class="pointer-events-none fixed top-14 sm:top-20 left-1/2 -translate-x-1/2 z-30 w-full max-w-lg px-4 flex justify-center"></div>
+
+  <!-- PRACTICE DOJO BANNER -->
+  <div id="dojoBanner" class="hidden pointer-events-auto fixed top-24 sm:top-auto sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-2xl glass-hkust border-2 border-amber-400/75 rounded-2xl p-2.5 sm:p-4">
+    <div class="flex items-start justify-between gap-2 sm:gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 font-sport font-bold text-[10px] sm:text-xs uppercase tracking-wider" id="dojoStepBadge">DRILL 1 / 6</span>
+          <h3 id="dojoTitle" class="font-sport font-bold text-sm sm:text-lg text-white">S.H. Ho Hall 3-Pass & 3-Step Rhythm</h3>
+        </div>
+        <p id="dojoDesc" class="text-[11px] sm:text-sm text-slate-300 mt-0.5 sm:mt-1">Complete 2 passes before taking 3 steps or holding for 3 seconds, then release a shot at either frame!</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+        <button id="btnDojoNext" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition">Next →</button>
+        <button id="btnDojoExit" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-600 transition">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME CANVAS CONTAINER -->
+  <main id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Bottom Controls Hint Bar (Desktop Only) -->
+    <div id="controlsHintBar" class="hidden lg:flex pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 glass-hkust px-4 py-1.5 rounded-full text-[11px] text-slate-200 gap-4">
+      <span><strong class="text-amber-400">MOVE:</strong> WASD / Arrows (3-Step Limit!)</span>
+      <span><strong class="text-emerald-400">PASS:</strong> [K] / [E] / Right-Click</span>
+      <span><strong class="text-cyan-300">JUMP & SHOOT:</strong> [SPACE] Jump • Hold [J] / Left-Click (0° Baseline & 120° Reverse!)</span>
+      <span><strong class="text-rose-400">DIVE / SWITCH:</strong> [L] / [SHIFT]</span>
+    </div>
+
+    <!-- ERGONOMIC DUAL-THUMB TOUCH CONTROLS OVERLAY -->
+    <div id="mobileControls" class="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+      <!-- Left Half Touch Zone: Floating Analog Joystick -->
+      <div id="leftTouchArea" class="pointer-events-auto absolute top-14 bottom-0 left-0 w-[52%] touch-none">
+        <div id="floatingJoyBase" class="pointer-events-none absolute bottom-7 left-7 w-28 h-28 rounded-full bg-slate-900/35 border-2 border-amber-400/40 backdrop-blur-[2px] flex items-center justify-center transition-opacity duration-150">
+          <div id="floatingJoyKnob" class="w-12 h-12 rounded-full bg-amber-400/85 border-2 border-white/90 shadow-[0_0_18px_rgba(251,191,36,0.65)] transform translate-x-0 translate-y-0 flex items-center justify-center">
+            <span class="text-[10px] font-sport font-bold text-slate-950 opacity-90">MOVE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Thumb Context-Sensitive Action Pads -->
+      <div id="rightTouchPads" class="pointer-events-none absolute bottom-5 right-4 sm:bottom-7 sm:right-7 flex flex-col items-end gap-3">
+        <!-- OFFENSE PAD SET -->
+        <div id="offensePads" class="pointer-events-auto relative w-48 h-48 sm:w-52 sm:h-52">
+          <button id="btnTouchJump" class="thumb-pad absolute top-0 right-1 w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border-2 border-cyan-100 shadow-[0_6px_20px_rgba(14,165,233,0.45)] flex flex-col items-center justify-center text-white">
+            <span class="text-base leading-none">🚀</span>
+            <span class="font-sport font-bold text-xs tracking-wide mt-0.5">JUMP</span>
+            <span class="text-[9px] text-cyan-100 font-semibold">120° / D-ZONE</span>
+          </button>
+
+          <button id="btnTouchPass" class="thumb-pad absolute bottom-1 left-0 w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 border-2 border-emerald-200 shadow-[0_6px_20px_rgba(16,185,129,0.45)] flex flex-col items-center justify-center text-white">
+            <span class="text-base leading-none">⚡</span>
+            <span class="font-sport font-bold text-xs tracking-wide mt-0.5">PASS</span>
+            <span id="touchPassBadge" class="text-[9px] text-emerald-100 font-bold">0/3</span>
+          </button>
+
+          <button id="btnTouchShoot" class="thumb-pad absolute bottom-0 right-0 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 border-[3px] border-amber-100 shadow-[0_8px_28px_rgba(245,158,11,0.55)] flex flex-col items-center justify-center text-slate-950" style="width: 6.4rem; height: 6.4rem;">
+            <span class="text-xl leading-none">🔥</span>
+            <span class="font-sport font-extrabold text-sm tracking-wider mt-0.5">SHOOT</span>
+            <span class="text-[9px] font-bold uppercase opacity-90">0° / 45° / 120°</span>
+          </button>
+        </div>
+
+        <!-- DEFENSE PAD SET -->
+        <div id="defensePads" class="hidden pointer-events-auto relative w-48 h-48 sm:w-52 sm:h-52">
+          <button id="btnTouchSwitch" class="thumb-pad absolute bottom-2 left-1 w-20 h-20 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 border-2 border-amber-300/80 shadow-[0_6px_20px_rgba(15,23,42,0.6)] flex flex-col items-center justify-center text-amber-200">
+            <span class="text-base leading-none">🔄</span>
+            <span class="font-sport font-bold text-xs tracking-wide mt-0.5">SWITCH</span>
+            <span class="text-[9px] text-slate-300 font-semibold">HKUST PLAYER</span>
+          </button>
+
+          <button id="btnTouchDive" class="thumb-pad absolute bottom-0 right-0 rounded-full bg-gradient-to-br from-rose-500 to-pink-700 border-[3px] border-rose-100 shadow-[0_8px_28px_rgba(244,63,94,0.55)] flex flex-col items-center justify-center text-white" style="width: 6.5rem; height: 6.5rem;">
+            <span class="text-xl leading-none">🧤</span>
+            <span class="font-sport font-extrabold text-sm tracking-wider mt-0.5">CATCH</span>
+            <span class="text-[9px] font-bold uppercase text-rose-100">REFLEX DIVE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- HKUST VARSITY ROSTER SCOUTING & MATCH SETUP MODAL -->
+  <div id="mainModal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-5xl bg-[#06132b]/95 border border-amber-400/35 rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[95dvh]">
+      <!-- Modal Hero Banner -->
+      <div class="bg-gradient-to-r from-[#003366] via-[#091e42] to-rose-950/90 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-amber-400/30 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-sport font-bold tracking-widest uppercase bg-amber-400/20 text-amber-300 border border-amber-400/40">HKUST VARSITY TCHOUKBALL • S.H. HO SPORTS HALL</span>
+              <span class="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-sport font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">OFFICIAL FITB 3-STEP & 3-SEC RULES</span>
+            </div>
+            <h1 class="font-broadcast font-bold text-2xl sm:text-3xl tracking-tight text-white">HKUST <span class="text-amber-400">RED BIRDS</span> ARENA</h1>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-amber-300 font-sport font-bold">CLEAR WATER BAY CAMPUS</div>
+            <div class="text-[11px] text-slate-300">Click any HKUST member below to assign as your Captain</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- Game Mode & Match Settings Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <!-- Mode Select -->
+          <div class="lg:col-span-5 grid grid-cols-3 gap-2">
+            <button data-mode="1p" class="mode-btn selected-mode p-2.5 rounded-2xl border-2 border-amber-400 bg-amber-400/15 text-left transition">
+              <div class="font-sport font-bold text-xs sm:text-sm text-white">🏆 Varsity Match</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">HKUST Navy vs Red Birds</div>
+            </button>
+            <button data-mode="dojo" class="mode-btn p-2.5 rounded-2xl border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 text-left transition">
+              <div class="font-sport font-bold text-xs sm:text-sm text-cyan-300">🥋 S.H. Ho Dojo</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">0° & 120° Shot Drills</div>
+            </button>
+            <button data-mode="2p" class="mode-btn p-2.5 rounded-2xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-left transition">
+              <div class="font-sport font-bold text-xs sm:text-sm text-white">⚔️ 2P Versus</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">Local 2-Keyboard</div>
+            </button>
+          </div>
+
+          <!-- Match Settings Grid -->
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Squad Size</label>
+              <select id="optTeamSize" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+                <option value="3">3v3 Fast Court</option>
+                <option value="5" selected>5v5 Full FITB</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">AI Level</label>
+              <select id="optDifficulty" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+                <option value="easy">Freshman</option>
+                <option value="pro" selected>Varsity Pro</option>
+                <option value="worldcup">FITB Cup</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Target Pts</label>
+              <select id="optTargetScore" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+                <option value="7">First to 7</option>
+                <option value="15" selected>First to 15</option>
+                <option value="21">First to 21</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Catch Rule</label>
+              <select id="optCatchRule" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+                <option value="fitb" selected>Official FITB</option>
+                <option value="arcade">Arcade (+1 Catch)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- HKUST VARSITY ROSTER SCOUTING TABLE (18 MEMBERS) -->
+        <div class="bg-slate-950/80 rounded-2xl border border-slate-800 overflow-hidden">
+          <div class="px-3.5 py-2 bg-[#003366]/65 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-sport font-bold text-xs sm:text-sm text-amber-300 tracking-wide">📋 HKUST TCHOUKBALL OFFICIAL ROSTER (18 ATHLETES)</span>
+              <span id="selectedCaptainBadge" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-sport font-bold text-[10px]">CAPTAIN: MATTHEW</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px]">
+              <button data-posfilter="ALL" class="pos-filter-btn px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold">ALL (18)</button>
+              <button data-posfilter="LW" class="pos-filter-btn px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-bold">LEFT WING</button>
+              <button data-posfilter="RW" class="pos-filter-btn px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-bold">RIGHT WING</button>
+              <button data-posfilter="DEF" class="pos-filter-btn px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-bold">DEFENDER</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-56">
+            <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
+              <thead class="bg-slate-900/95 text-slate-400 font-sport uppercase sticky top-0 z-10 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-3">Player</th>
+                  <th class="py-2 px-2">Primary Pos</th>
+                  <th class="py-2 px-2">Secondary Pos</th>
+                  <th class="py-2 px-2 text-center">Hand</th>
+                  <th class="py-2 px-2 text-center">Status</th>
+                  <th class="py-2 px-2 text-center text-slate-200">OVR</th>
+                  <th class="py-2 px-2 text-center">Form Δ</th>
+                  <th class="py-2 px-2 text-center text-amber-300">Match OVR</th>
+                  <th class="py-2 px-2 text-center">SHO</th>
+                  <th class="py-2 px-2 text-center">DEF</th>
+                  <th class="py-2 px-2 text-center">TAC</th>
+                  <th class="py-2 px-2 text-center">STA</th>
+                  <th class="py-2 px-2 text-center">FIT</th>
+                  <th class="py-2 px-2 text-center">POT</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody" class="divide-y divide-slate-800/70 font-medium text-slate-200">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Gameplay Assists -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <label class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+            <input type="checkbox" id="chkAutoJump" checked class="accent-amber-400 w-4 h-4 rounded" />
+            <span class="text-slate-200 font-medium">Auto-Jump at 3m Line</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+            <input type="checkbox" id="chkAutoSwitch" checked class="accent-amber-400 w-4 h-4 rounded" />
+            <span class="text-slate-200 font-medium">Auto-Switch Defender</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+            <input type="checkbox" id="chkHaptics" checked class="accent-amber-400 w-4 h-4 rounded" />
+            <span class="text-slate-200 font-medium">Haptic Vibration</span>
+          </label>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btnStartMatch" class="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 font-broadcast font-bold text-xl tracking-wide text-slate-950 shadow-lg shadow-amber-500/25 transition transform active:scale-[0.99]">
+            ▶ KICK OFF AT S.H. HO SPORTS HALL
+          </button>
+          <button id="btnResumeMatch" class="hidden py-3 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-sport font-bold text-base text-white shadow-lg transition">
+            Resume Match
+          </button>
+          <button id="btnOpenRulesFromMenu" class="py-3 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-sport font-bold text-sm text-amber-300 transition">
+            📖 Official FITB Rules
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFICIAL FITB RULES VISUAL REFERENCE MODAL -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl max-h-[90vh] bg-[#06132b] border border-amber-400/40 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-[#003366]/80 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-broadcast font-bold text-xl sm:text-2xl text-amber-400">OFFICIAL FITB TCHOUKBALL RULES — S.H. HO SPORTS HALL</h2>
+          <p class="text-xs text-slate-300">Complete International Tchoukball Federation rules enforced in this arena</p>
+        </div>
+        <button id="btnCloseRules" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-slate-300">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900/80 p-4 rounded-2xl border border-amber-400/30">
+            <h3 class="font-sport font-bold text-base text-amber-400 mb-1.5">⚡ Strict 3-Step & 3-Second Rule</h3>
+            <ul class="space-y-1.5 text-xs leading-relaxed">
+              <li>• <strong>Max 3 Steps:</strong> Once you catch the ball, you may take at most <strong>3 footfalls/steps</strong>. Taking a 4th step triggers an immediate referee whistle and turnover fault!</li>
+              <li>• <strong>Max 3 Seconds:</strong> You must pass or shoot within <strong>3.0 seconds</strong> of receiving the ball.</li>
+              <li>• <strong>Max 3 Passes:</strong> A team can make at most <strong>3 passes</strong> before shooting.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900/80 p-4 rounded-2xl border border-rose-400/30">
+            <h3 class="font-sport font-bold text-base text-rose-400 mb-1.5">🚫 Forbidden Zone & Landing Rule</h3>
+            <ul class="space-y-1.5 text-xs leading-relaxed">
+              <li>• <strong>3m D-Zone:</strong> No player may step inside the 3-meter semi-circle while holding the ball.</li>
+              <li>• <strong>Airborne Landing Rule:</strong> You may jump from outside the 3m line, fly over the D-zone, and shoot—<strong>ONLY if you release the ball BEFORE landing</strong>. Touching the floor inside the D-zone (or landing with the ball after jumping from it) is a fault!</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900/80 p-4 rounded-2xl border border-cyan-400/30">
+            <h3 class="font-sport font-bold text-base text-cyan-300 mb-1.5">📐 0° Zero-Degree & 120° Reverse Shots</h3>
+            <ul class="space-y-1.5 text-xs leading-relaxed">
+              <li>• <strong>0° Zero-Degree Baseline Shot:</strong> Attack tight along the endline (<strong>0°–18°</strong> angle to the frame) to whip the ball sharply across the face of the net into the far corner.</li>
+              <li>• <strong>120° Reverse Over-Zone Shot:</strong> Leap from the wing <em>past</em> the frame plane (<strong>105°–135°</strong> reverse angle) and snap the ball backward across the court while airborne!</li>
+              <li>• Both shots boost <strong>Red Bird Overdrive</strong> and earn bonus match stats.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900/80 p-4 rounded-2xl border border-emerald-400/30">
+            <h3 class="font-sport font-bold text-base text-emerald-400 mb-1.5">✨ Interactive Timing & Overdrive</h3>
+            <ul class="space-y-1.5 text-xs leading-relaxed">
+              <li>• <strong>Gold Sweet-Spot Shot:</strong> Hold <strong>[J]</strong> or <strong>SHOOT</strong> and release inside the glowing Gold arc for a high-velocity smash.</li>
+              <li>• <strong>Reflex Catch:</strong> Press <strong>[L] / [SHIFT] / CATCH</strong> right before the rebound lands for a diving catch and hit-stop freeze!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / VICTORY MODAL -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#06132b] border-2 border-amber-400/80 rounded-3xl p-6 text-center shadow-2xl space-y-5">
+      <div class="text-5xl">🏆</div>
+      <div>
+        <span class="text-xs font-sport font-bold uppercase tracking-widest text-amber-400">S.H. HO SPORTS HALL • FINAL SCORE</span>
+        <h2 id="victoryTitle" class="font-broadcast font-bold text-3xl text-white mt-1">HKUST NAVY WINS!</h2>
+      </div>
+      <div class="flex items-center justify-center gap-6 bg-slate-950/80 py-4 rounded-2xl border border-slate-800">
+        <div>
+          <div class="text-xs font-bold text-amber-400">HKUST NAVY</div>
+          <div id="vicScore1" class="font-broadcast font-bold text-4xl text-white">15</div>
+        </div>
+        <div class="font-sport text-xl text-slate-600">VS</div>
+        <div>
+          <div class="text-xs font-bold text-rose-400">RED BIRDS</div>
+          <div id="vicScore2" class="font-broadcast font-bold text-4xl text-white">11</div>
+        </div>
+      </div>
+      <div class="text-xs text-slate-300 grid grid-cols-2 gap-2 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+        <div>Jump Shots Scored: <strong id="statJumpShots" class="text-amber-300">0</strong></div>
+        <div>Rebound Catches: <strong id="statCatches" class="text-emerald-300">0</strong></div>
+        <div>0° Baseline Shots: <strong id="statZeroDeg" class="text-cyan-300">0</strong></div>
+        <div>120° Reverse Shots: <strong id="statReverseDeg" class="text-purple-300">0</strong></div>
+      </div>
+      <div class="flex gap-3">
+        <button id="btnPlayAgain" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 font-sport font-bold text-base text-slate-950 shadow-lg">
+          ↻ Rematch
+        </button>
+        <button id="btnBackToSetup" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-sport font-bold text-sm text-slate-200">
+          Roster
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * HKUST TCHOUKBALL: S.H. HO SPORTS HALL — INTERACTIVE VARSITY EDITION
+ * - Official HKUST Varsity Roster (18 Members with 13 Scouting Attributes)
+ * - Strict FITB 3-Step, 3-Second, 3-Pass, 3-Frame & Landing Enforcement
+ * - Zero-Degree (0°) Baseline & 120° Reverse Over-Zone Shots
+ * - Sweet-Spot Shot Timing, Reflex Rebound Catches & Red Bird Overdrive
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. OFFICIAL HKUST TCHOUKBALL ROSTER (18 TEAM MEMBERS + 13 ATTRIBUTES)
+// ----------------------------------------------------------------------------
+const HKUST_ROSTER = [
+  { id: 'matthew',  name: 'Matthew',  jersey: 7,  primary: 'Left Wing',  secondary: 'Center',       hand: 'Right', status: 'Active',  ovr: 86, form: +2, matchOvr: 88, sho: 89, def: 78, tac: 85, sta: 87, fit: 90, pot: 91 },
+  { id: 'ivan',     name: 'Ivan',     jersey: 11, primary: 'Right Wing', secondary: 'Left Wing',    hand: 'Left',  status: 'Active',  ovr: 85, form: +2, matchOvr: 87, sho: 88, def: 76, tac: 84, sta: 86, fit: 89, pot: 90 },
+  { id: 'felix',    name: 'Felix',    jersey: 23, primary: 'Defender',   secondary: 'Left Wing',    hand: 'Right', status: 'Active',  ovr: 87, form: +3, matchOvr: 90, sho: 83, def: 90, tac: 89, sta: 88, fit: 92, pot: 93 },
+  { id: 'cavis',    name: 'Cavis',    jersey: 14, primary: 'Defender',   secondary: 'Right Wing',   hand: 'Right', status: 'Active',  ovr: 84, form: +1, matchOvr: 85, sho: 80, def: 87, tac: 85, sta: 84, fit: 86, pot: 89 },
+  { id: 'kevin',    name: 'Kevin',    jersey: 4,  primary: 'Defender',   secondary: 'Center',       hand: 'Right', status: 'Active',  ovr: 85, form: +1, matchOvr: 86, sho: 75, def: 89, tac: 86, sta: 85, fit: 88, pot: 88 },
+  { id: 'vincent',  name: 'Vincent',  jersey: 9,  primary: 'Left Wing',  secondary: 'Right Wing',   hand: 'Right', status: 'Active',  ovr: 83, form: +1, matchOvr: 84, sho: 86, def: 75, tac: 81, sta: 84, fit: 85, pot: 88 },
+  { id: 'simba',    name: 'Simba',    jersey: 18, primary: 'Right Wing', secondary: 'Center',       hand: 'Left',  status: 'Active',  ovr: 84, form: +2, matchOvr: 86, sho: 87, def: 77, tac: 82, sta: 86, fit: 88, pot: 90 },
+  { id: 'kingston', name: 'Kingston', jersey: 10, primary: 'Left Wing',  secondary: 'Defender',     hand: 'Right', status: 'Active',  ovr: 82, form:  0, matchOvr: 82, sho: 84, def: 79, tac: 82, sta: 83, fit: 84, pot: 87 },
+  { id: 'eason',    name: 'Eason',    jersey: 21, primary: 'Right Wing', secondary: 'Defender',     hand: 'Right', status: 'Active',  ovr: 83, form: +1, matchOvr: 84, sho: 85, def: 80, tac: 83, sta: 82, fit: 85, pot: 88 },
+  { id: 'bryan',    name: 'Bryan',    jersey: 15, primary: 'Left Wing',  secondary: 'Center',       hand: 'Right', status: 'Active',  ovr: 81, form: +1, matchOvr: 82, sho: 83, def: 74, tac: 80, sta: 83, fit: 84, pot: 87 },
+  { id: 'sufyan',   name: 'Sufyan',   jersey: 8,  primary: 'Left Wing',  secondary: 'Right Wing',   hand: 'Left',  status: 'Active',  ovr: 82, form: +2, matchOvr: 84, sho: 85, def: 76, tac: 81, sta: 85, fit: 87, pot: 89 },
+  { id: 'slias',    name: 'Slias',    jersey: 17, primary: 'Left Wing',  secondary: 'Defender',     hand: 'Right', status: 'Active',  ovr: 80, form:  0, matchOvr: 80, sho: 82, def: 77, tac: 79, sta: 81, fit: 82, pot: 86 },
+  { id: 'kan',      name: 'Kan',      jersey: 12, primary: 'Right Wing', secondary: 'Left Wing',    hand: 'Right', status: 'Active',  ovr: 82, form: +1, matchOvr: 83, sho: 84, def: 76, tac: 82, sta: 84, fit: 85, pot: 87 },
+  { id: 'nam',      name: 'Nam',      jersey: 5,  primary: 'Defender',   secondary: 'Center',       hand: 'Right', status: 'Active',  ovr: 83, form: +1, matchOvr: 84, sho: 74, def: 86, tac: 84, sta: 83, fit: 85, pot: 87 },
+  { id: 'long',     name: 'Long',     jersey: 19, primary: 'Left Wing',  secondary: 'Right Wing',   hand: 'Right', status: 'Active',  ovr: 81, form:  0, matchOvr: 81, sho: 83, def: 75, tac: 80, sta: 82, fit: 83, pot: 86 },
+  { id: 'fai',      name: 'Fai',      jersey: 24, primary: 'Right Wing', secondary: 'Defender',     hand: 'Left',  status: 'Active',  ovr: 82, form: +2, matchOvr: 84, sho: 84, def: 78, tac: 81, sta: 84, fit: 86, pot: 88 },
+  { id: 'wong',     name: 'Wong',     jersey: 3,  primary: 'Defender',   secondary: 'Center',       hand: 'Right', status: 'Active',  ovr: 81, form:  0, matchOvr: 81, sho: 73, def: 84, tac: 82, sta: 81, fit: 83, pot: 85 },
+  { id: 'bobo',     name: 'Bobo',     jersey: 6,  primary: 'Defender',   secondary: 'Right Wing',   hand: 'Right', status: 'Active',  ovr: 83, form: +2, matchOvr: 85, sho: 76, def: 87, tac: 85, sta: 84, fit: 87, pot: 89 }
+];
+
+// ----------------------------------------------------------------------------
+// 2. SYNTHESIZED WEB AUDIO ENGINE
+// ----------------------------------------------------------------------------
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.lastSqueakTime = 0;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    return this.enabled;
+  }
+
+  playTone(freq, type, duration, vol = 0.2, slideTo = null) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playStepTick(stepNum) {
+    const pitch = stepNum === 1 ? 320 : stepNum === 2 ? 420 : 620;
+    this.playTone(pitch, 'sine', 0.05, 0.09);
+  }
+
+  playShoeSqueak() {
+    if (!this.enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastSqueakTime < 280) return;
+    this.lastSqueakTime = nowMs;
+    this.playTone(1950 + Math.random() * 350, 'sine', 0.055, 0.045, 2600);
+  }
+
+  playPass() {
+    this.playTone(280, 'triangle', 0.11, 0.22, 150);
+  }
+
+  playJump() {
+    this.playTone(200, 'sine', 0.18, 0.18, 440);
+  }
+
+  playShoot(isSweetSpot = false, isOverdrive = false) {
+    if (isOverdrive) {
+      this.playTone(680, 'sawtooth', 0.28, 0.26, 1180);
+    } else if (isSweetSpot) {
+      this.playTone(540, 'sawtooth', 0.22, 0.22, 920);
+    } else {
+      this.playTone(350, 'triangle', 0.16, 0.22, 185);
+    }
+  }
+
+  playFrameBoing() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const mainGain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(305, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(175, now + 0.35);
+
+    lfo.frequency.setValueAtTime(32, now);
+    lfoGain.gain.setValueAtTime(25, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    mainGain.gain.setValueAtTime(0.36, now);
+    mainGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+    osc.connect(mainGain);
+    mainGain.connect(this.ctx.destination);
+
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.38);
+    lfo.stop(now + 0.38);
+  }
+
+  playRimClank() {
+    this.playTone(620, 'square', 0.14, 0.2, 210);
+  }
+
+  playCatch(isReflex = false) {
+    this.playTone(isReflex ? 480 : 380, 'sine', 0.1, 0.26, isReflex ? 760 : 580);
+    setTimeout(() => this.playTone(isReflex ? 840 : 640, 'triangle', 0.15, 0.22), 65);
+  }
+
+  playBounceFloor() {
+    this.playTone(130, 'sine', 0.14, 0.28, 65);
+  }
+
+  playWhistle(double = false) {
+    this.playTone(2850, 'sine', 0.18, 0.16, 2750);
+    if (double) {
+      setTimeout(() => this.playTone(2900, 'sine', 0.26, 0.18, 2600), 210);
+    }
+  }
+
+  playScoreCheer() {
+    this.playWhistle(true);
+    setTimeout(() => {
+      this.playTone(440, 'triangle', 0.18, 0.18);
+      setTimeout(() => this.playTone(554, 'triangle', 0.18, 0.18), 110);
+      setTimeout(() => this.playTone(659, 'triangle', 0.32, 0.22), 220);
+    }, 180);
+  }
+}
+
+const sfx = new SoundEngine();
+
+function triggerHaptic(pattern) {
+  if (!state.assists.haptics) return;
+  if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 3. OFFICIAL FITB COURT GEOMETRY (S.H. HO SPORTS HALL - 40m x 20m SCALE)
+// ----------------------------------------------------------------------------
+const WORLD = {
+  W: 1200,
+  H: 600,
+  PAD_X: 64,
+  PAD_Y: 48,
+  COURT_W: 1200 - 128, // 1072
+  COURT_H: 600 - 96,   // 504
+  CENTER_X: 600,
+  CENTER_Y: 300,
+  D_ZONE_R: 138,
+  FRAME_HALF_H: 38,
+  FRAME_DEPTH: 15
+};
+
+const FRAMES = [
+  { id: 0, side: 'LEFT',  x: WORLD.PAD_X,           y: WORLD.CENTER_Y, normalX: 1,  normalY: 0, bounceAnim: 0, hitY: WORLD.CENTER_Y },
+  { id: 1, side: 'RIGHT', x: WORLD.W - WORLD.PAD_X, y: WORLD.CENTER_Y, normalX: -1, normalY: 0, bounceAnim: 0, hitY: WORLD.CENTER_Y }
+];
+
+// ----------------------------------------------------------------------------
+// 4. ZERO-ALLOCATION OBJECT POOLS
+// ----------------------------------------------------------------------------
+const PARTICLE_POOL_SIZE = 150;
+const particlePool = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({
+  active: false, x: 0, y: 0, vx: 0, vy: 0, radius: 3, color: '#fff', life: 0, maxLife: 1
+}));
+
+const TRAIL_POOL_SIZE = 24;
+const ballTrail = Array.from({ length: TRAIL_POOL_SIZE }, () => ({
+  active: false, x: 0, y: 0, z: 0, alpha: 0, color: '#fde047'
+}));
+let trailHead = 0;
+let trailAccum = 0;
+
+const FLOAT_TEXT_POOL_SIZE = 20;
+const floatTextPool = Array.from({ length: FLOAT_TEXT_POOL_SIZE }, () => ({
+  active: false, x: 0, y: 0, text: '', color: '#fff', life: 0, maxLife: 1.2, vy: -38
+}));
+
+function spawnParticles(x, y, color, count = 14, speed = 160) {
+  let spawned = 0;
+  for (let i = 0; i < PARTICLE_POOL_SIZE && spawned < count; i++) {
+    const pt = particlePool[i];
+    if (!pt.active) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      pt.active = true;
+      pt.x = x;
+      pt.y = y;
+      pt.vx = Math.cos(ang) * spd;
+      pt.vy = Math.sin(ang) * spd;
+      pt.radius = 2.2 + Math.random() * 3.4;
+      pt.color = color;
+      pt.maxLife = 0.42 + Math.random() * 0.34;
+      pt.life = pt.maxLife;
+      spawned++;
+    }
+  }
+}
+
+function addFloatingText(x, y, text, color = '#ffffff') {
+  for (let i = 0; i < FLOAT_TEXT_POOL_SIZE; i++) {
+    const ft = floatTextPool[i];
+    if (!ft.active) {
+      ft.active = true;
+      ft.x = x;
+      ft.y = y;
+      ft.text = text;
+      ft.color = color;
+      ft.maxLife = 1.2;
+      ft.life = 1.2;
+      ft.vy = -38;
+      return;
+    }
+  }
+}
+
+function pushBallTrail(x, y, z, color = '#fde047') {
+  const node = ballTrail[trailHead];
+  node.active = true;
+  node.x = x;
+  node.y = y;
+  node.z = z;
+  node.alpha = 0.78;
+  node.color = color;
+  trailHead = (trailHead + 1) % TRAIL_POOL_SIZE;
+}
+
+function clearBallTrail() {
+  for (let i = 0; i < TRAIL_POOL_SIZE; i++) ballTrail[i].active = false;
+}
+
+// ----------------------------------------------------------------------------
+// 5. GAME STATE & CACHED HUD DIFFING
+// ----------------------------------------------------------------------------
+const state = {
+  mode: '1p',            // '1p' | '2p' | 'dojo'
+  teamSize: 5,           // 3 or 5
+  difficulty: 'pro',     // 'easy' | 'pro' | 'worldcup'
+  targetScore: 15,
+  catchRule: 'fitb',     // 'fitb' | 'arcade'
+  selectedCaptainId: 'matthew',
+  teamColors: ['#003366', '#e11d48'], // HKUST Navy vs HKUST Red Bird Crimson
+  teamAccent: ['#fbbf24', '#fda4af'],
+  teamNames: ['HKUST NAVY', 'RED BIRDS'],
+
+  assists: {
+    autoJumpAtZone: true,
+    autoSwitchDefender: true,
+    haptics: true
+  },
+  cameraMode: 'auto',
+  touchUIVisible: false,
+
+  running: false,
+  paused: true,
+  gameOver: false,
+
+  scores: [0, 0],
+  possession: 0,
+  passesUsed: 0,
+  lastFrameShot: -1,
+  frameStreak: 0,
+  overdrive: [25, 25],   // 0..100 Red Bird Overdrive meter
+
+  stats: {
+    jumpShotsScored: 0,
+    reboundCatches: 0,
+    zeroDegShots: 0,
+    reverse120Shots: 0
+  },
+
+  players: [],
+  ball: null,
+
+  hitStopTimer: 0,
+  timeScale: 1.0,
+  slowMoTimer: 0,
+  cameraZoom: 1.0,
+  prevCameraZoom: 1.0,
+  cameraFocus: { x: WORLD.CENTER_X, y: WORLD.CENTER_Y },
+  prevCameraFocus: { x: WORLD.CENTER_X, y: WORLD.CENTER_Y },
+
+  dojoStep: 0,
+  dojoProgress: 0
+};
+
+const hudCache = {
+  el: {},
+  last: {}
+};
+
+function initHudCache() {
+  const ids = [
+    'hudScore1', 'hudScore2', 'hudActiveCaptain', 'hudPossBar1', 'hudPossBar2',
+    'hudModeBadge', 'hudTimer', 'hudStepPips', 'hudStepText', 'hudHoldText',
+    'hudPassText', 'touchPassBadge', 'hudFrameStreak', 'hudShotAngle',
+    'hudOverdriveBar', 'offensePads', 'defensePads'
+  ];
+  ids.forEach(id => { hudCache.el[id] = document.getElementById(id); });
+}
+
+function updateHUD(force = false) {
+  const el = hudCache.el;
+  if (!el.hudScore1) return;
+
+  const s1 = state.scores[0];
+  const s2 = state.scores[1];
+  if (force || hudCache.last.s1 !== s1) { el.hudScore1.textContent = s1; hudCache.last.s1 = s1; }
+  if (force || hudCache.last.s2 !== s2) { el.hudScore2.textContent = s2; hudCache.last.s2 = s2; }
+
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  const capLabel = p1 ? `${p1.roster.name.toUpperCase()} (${getShortPos(p1.roster.primary)})` : 'HKUST';
+  if (force || hudCache.last.capLabel !== capLabel) {
+    el.hudActiveCaptain.textContent = capLabel;
+    hudCache.last.capLabel = capLabel;
+  }
+
+  const modeKey = `${state.mode}_${state.dojoStep}_${state.targetScore}_${state.teamSize}`;
+  if (force || hudCache.last.modeKey !== modeKey) {
+    if (state.mode === 'dojo') {
+      el.hudModeBadge.textContent = 'S.H. HO DOJO';
+      el.hudTimer.textContent = `DRILL ${state.dojoStep + 1}/6`;
+    } else {
+      el.hudModeBadge.textContent = `FIRST TO ${state.targetScore}`;
+      el.hudTimer.textContent = `S.H. HO • ${state.teamSize}V${state.teamSize}`;
+    }
+    hudCache.last.modeKey = modeKey;
+  }
+
+  if (force || hudCache.last.poss !== state.possession) {
+    el.hudPossBar1.style.opacity = state.possession === 0 ? '1' : '0';
+    el.hudPossBar2.style.opacity = state.possession === 1 ? '1' : '0';
+    hudCache.last.poss = state.possession;
+  }
+
+  // Live 3-Step & 3-Second Hold Telemetry for Current Carrier
+  const holder = (state.ball && state.ball.state === 'HELD') ? state.ball.holder : null;
+  const steps = holder ? holder.stepsTaken : 0;
+  const holdSec = holder ? holder.holdTimer.toFixed(1) : '0.0';
+
+  if (force || hudCache.last.steps !== steps) {
+    const spips = el.hudStepPips.children;
+    for (let i = 0; i < 3; i++) {
+      if (i < steps) {
+        spips[i].className = steps >= 3
+          ? 'w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e] transition-all'
+          : 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_6px_#22d3ee] transition-all';
+      } else {
+        spips[i].className = 'w-2 h-2 rounded-full bg-slate-700 transition-all';
+      }
+    }
+    el.hudStepText.textContent = `${steps}/3`;
+    el.hudStepText.className = steps >= 3
+      ? 'font-sport font-bold text-[11px] sm:text-xs text-rose-400'
+      : 'font-sport font-bold text-[11px] sm:text-xs text-cyan-300';
+    hudCache.last.steps = steps;
+  }
+
+  if (force || hudCache.last.holdSec !== holdSec) {
+    el.hudHoldText.textContent = `${holdSec}s`;
+    el.hudHoldText.className = parseFloat(holdSec) >= 2.3
+      ? 'font-sport font-bold text-[11px] sm:text-xs text-rose-400'
+      : 'font-sport font-bold text-[11px] sm:text-xs text-emerald-300';
+    hudCache.last.holdSec = holdSec;
+  }
+
+  if (force || hudCache.last.passes !== state.passesUsed) {
+    el.hudPassText.textContent = `${state.passesUsed}/3`;
+    el.hudPassText.className = state.passesUsed >= 3
+      ? 'font-sport font-bold text-[11px] sm:text-xs text-amber-400'
+      : 'font-sport font-bold text-[11px] sm:text-xs text-slate-200';
+    if (el.touchPassBadge) el.touchPassBadge.textContent = `${state.passesUsed}/3`;
+    hudCache.last.passes = state.passesUsed;
+  }
+
+  if (force || hudCache.last.streak !== state.frameStreak) {
+    el.hudFrameStreak.textContent = `${state.frameStreak}/3`;
+    el.hudFrameStreak.className = state.frameStreak >= 3
+      ? 'font-sport font-bold text-[11px] sm:text-xs px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-300 border border-rose-500/60'
+      : 'font-sport font-bold text-[11px] sm:text-xs px-1.5 py-0.5 rounded bg-slate-800/90 text-emerald-300 border border-slate-700';
+    hudCache.last.streak = state.frameStreak;
+  }
+
+  // Live Attack Angle Readout (0° Baseline to 120° Reverse)
+  let angleTag = '--°';
+  let angleClass = 'font-sport font-bold text-[11px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-400 border border-slate-700';
+  if (holder) {
+    const tf = findBestTargetFrame(holder);
+    const deg = getAttackAngleDeg(holder, tf);
+    if (deg <= 18) {
+      angleTag = `${deg}° ZERO`;
+      angleClass = 'font-sport font-bold text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/30 text-cyan-200 border border-cyan-400/70';
+    } else if (deg >= 105 && deg <= 135) {
+      angleTag = `${deg}° REV`;
+      angleClass = 'font-sport font-bold text-[11px] px-1.5 py-0.5 rounded bg-purple-500/30 text-purple-200 border border-purple-400/70';
+    } else {
+      angleTag = `${deg}°`;
+      angleClass = 'font-sport font-bold text-[11px] px-1.5 py-0.5 rounded bg-slate-800/90 text-amber-300 border border-slate-700';
+    }
+  }
+  if (force || hudCache.last.angleTag !== angleTag) {
+    if (el.hudShotAngle) {
+      el.hudShotAngle.textContent = angleTag;
+      el.hudShotAngle.className = angleClass;
+    }
+    hudCache.last.angleTag = angleTag;
+  }
+
+  const od0 = Math.round(state.overdrive[0]);
+  if (force || hudCache.last.od0 !== od0) {
+    el.hudOverdriveBar.style.width = `${od0}%`;
+    hudCache.last.od0 = od0;
+  }
+
+  const humanAttacking = Boolean(
+    state.possession === 0 &&
+    state.ball &&
+    (state.ball.state === 'HELD' || state.ball.state === 'PASS')
+  );
+  if (force || hudCache.last.humanAttacking !== humanAttacking) {
+    if (el.offensePads && el.defensePads) {
+      if (humanAttacking) {
+        el.offensePads.classList.remove('hidden');
+        el.defensePads.classList.add('hidden');
+      } else {
+        el.offensePads.classList.add('hidden');
+        el.defensePads.classList.remove('hidden');
+      }
+    }
+    hudCache.last.humanAttacking = humanAttacking;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 6. ROSTER TABLE RENDERING & FILTERING
+// ----------------------------------------------------------------------------
+let activePosFilter = 'ALL';
+
+function getShortPos(pos) {
+  if (pos === 'Left Wing') return 'LW';
+  if (pos === 'Right Wing') return 'RW';
+  if (pos === 'Defender') return 'DEF';
+  return 'CTR';
+}
+
+function renderRosterTable() {
+  const tbody = document.getElementById('rosterTableBody');
+  if (!tbody) return;
+
+  const filtered = HKUST_ROSTER.filter(m => {
+    if (activePosFilter === 'ALL') return true;
+    return getShortPos(m.primary) === activePosFilter;
+  });
+
+  tbody.innerHTML = filtered.map(m => {
+    const isSelected = m.id === state.selectedCaptainId;
+    const formStr = m.form > 0 ? `+${m.form}` : `${m.form}`;
+    const formColor = m.form > 0 ? 'text-emerald-400' : m.form < 0 ? 'text-rose-400' : 'text-slate-400';
+    const rowBg = isSelected
+      ? 'bg-amber-400/20 border-l-4 border-l-amber-400'
+      : 'hover:bg-slate-800/70 cursor-pointer';
+
+    return `
+      <tr data-rosterid="${m.id}" class="roster-row transition ${rowBg}">
+        <td class="py-2 px-3 font-bold text-white flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-[#003366] border border-amber-400/60 text-[10px] font-sport flex items-center justify-center text-amber-300">${m.jersey}</span>
+          <span>${m.name}</span>
+          ${isSelected ? '<span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[9px] font-extrabold">CAPTAIN</span>' : ''}
+        </td>
+        <td class="py-2 px-2 text-cyan-300 font-semibold">${m.primary}</td>
+        <td class="py-2 px-2 text-slate-400">${m.secondary}</td>
+        <td class="py-2 px-2 text-center text-slate-300">${m.hand}</td>
+        <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">${m.status}</span></td>
+        <td class="py-2 px-2 text-center font-sport font-bold text-white">${m.ovr}</td>
+        <td class="py-2 px-2 text-center font-sport font-bold ${formColor}">${formStr}</td>
+        <td class="py-2 px-2 text-center font-sport font-extrabold text-amber-300">${m.matchOvr}</td>
+        <td class="py-2 px-2 text-center font-sport">${m.sho}</td>
+        <td class="py-2 px-2 text-center font-sport">${m.def}</td>
+        <td class="py-2 px-2 text-center font-sport">${m.tac}</td>
+        <td class="py-2 px-2 text-center font-sport">${m.sta}</td>
+        <td class="py-2 px-2 text-center font-sport">${m.fit}</td>
+        <td class="py-2 px-2 text-center font-sport text-cyan-300">${m.pot}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.roster-row').forEach(row => {
+    row.addEventListener('click', () => {
+      state.selectedCaptainId = row.dataset.rosterid;
+      const cap = HKUST_ROSTER.find(x => x.id === state.selectedCaptainId);
+      if (cap) {
+        document.getElementById('selectedCaptainBadge').textContent = `CAPTAIN: ${cap.name.toUpperCase()} (${cap.primary.toUpperCase()})`;
+      }
+      renderRosterTable();
+    });
+  });
+}
+
+// ----------------------------------------------------------------------------
+// 7. INPUT & HELPER MATH (0° BASELINE & 120° REVERSE TELEMETRY)
+// ----------------------------------------------------------------------------
+const keys = {};
+const mouse = { worldX: WORLD.CENTER_X, worldY: WORLD.CENTER_Y };
+const touchInput = {
+  active: false, touchId: null, originX: 0, originY: 0, dx: 0, dy: 0,
+  shootTouchId: null, shootStartX: 0, shootStartY: 0, shootStartTime: 0,
+  aimLockedFrame: null, passLockedMate: null
+};
+
+function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpAngle(a, b, t) {
+  let diff = b - a;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  return a + diff * t;
+}
+
+function isInsideCourt(x, y, margin = 0) {
+  return (
+    x >= WORLD.PAD_X - margin &&
+    x <= WORLD.W - WORLD.PAD_X + margin &&
+    y >= WORLD.PAD_Y - margin &&
+    y <= WORLD.H - WORLD.PAD_Y + margin
+  );
+}
+
+function getForbiddenZone(x, y) {
+  if (x >= WORLD.PAD_X - 10 && dist(x, y, FRAMES[0].x, FRAMES[0].y) <= WORLD.D_ZONE_R) return 0;
+  if (x <= WORLD.W - WORLD.PAD_X + 10 && dist(x, y, FRAMES[1].x, FRAMES[1].y) <= WORLD.D_ZONE_R) return 1;
+  return -1;
+}
+
+/**
+ * Computes the official Tchoukball attack angle (0° to 180°) relative to the target frame's baseline plane:
+ *  - ~0°–18°: Zero-Degree Baseline Shot (tight along the endline)
+ *  - ~45°–90°: Standard Wing / Center Shot
+ *  - ~105°–135°: 120° Reverse / Back-Cut Over-Zone Shot (airborne past the frame plane)
+ */
+function getAttackAngleDeg(shooter, frame) {
+  const vx = shooter.x - frame.x;
+  const vy = Math.abs(shooter.y - frame.y);
+  const forwardComp = vx * frame.normalX; // positive = in front of frame, negative = behind frame plane
+  const angleRad = Math.atan2(forwardComp, Math.max(1, vy));
+  let deg = Math.round(90 - (angleRad * 180 / Math.PI));
+  return clamp(deg, 0, 145);
+}
+
+function resolveForbiddenZoneBoundary(player) {
+  if (player.z > 2) return;
+  for (let i = 0; i < 2; i++) {
+    const f = FRAMES[i];
+    const d = dist(player.x, player.y, f.x, f.y);
+    const minR = WORLD.D_ZONE_R + player.radius;
+    if (d < minR && d > 0.001) {
+      const nx = (player.x - f.x) / d;
+      const ny = (player.y - f.y) / d;
+      player.x = f.x + nx * minR;
+      player.y = f.y + ny * minR;
+    }
+  }
+}
+
+const calloutContainer = document.getElementById('calloutContainer');
+function showCallout(text, type = 'info') {
+  const el = document.createElement('div');
+  const palettes = {
+    score: 'bg-emerald-500/95 border-emerald-200 text-slate-950 shadow-emerald-500/30',
+    fault: 'bg-rose-600/95 border-rose-200 text-white shadow-rose-600/30',
+    turnover: 'bg-amber-400/95 border-amber-100 text-slate-950 shadow-amber-400/30',
+    info: 'bg-[#003366]/95 border-amber-400 text-amber-200 shadow-amber-500/20'
+  };
+  el.className = `callout-animate px-4 py-2 rounded-2xl border-2 font-sport font-bold text-sm sm:text-base tracking-wide uppercase shadow-2xl text-center ${palettes[type] || palettes.info}`;
+  el.textContent = text;
+  calloutContainer.innerHTML = '';
+  calloutContainer.appendChild(el);
+}
+
+// ----------------------------------------------------------------------------
+// 8. ENTITY CREATION USING HKUST 18-MEMBER ROSTER & SCOUTING STATS
+// ----------------------------------------------------------------------------
+function buildSquadFromRoster(captainId, count) {
+  const captain = HKUST_ROSTER.find(m => m.id === captainId) || HKUST_ROSTER[0];
+  const others = HKUST_ROSTER.filter(m => m.id !== captain.id);
+
+  const lws = others.filter(m => m.primary === 'Left Wing');
+  const rws = others.filter(m => m.primary === 'Right Wing');
+  const defs = others.filter(m => m.primary === 'Defender');
+
+  const squad = [captain];
+  const pools = [rws, defs, lws, defs];
+  let idx = 0;
+  while (squad.length < count) {
+    const pool = pools[idx % pools.length];
+    const candidate = pool.find(c => !squad.includes(c)) || others.find(c => !squad.includes(c));
+    if (candidate) squad.push(candidate);
+    idx++;
+  }
+  return squad;
+}
+
+function buildOpponentSquad(excludeIds, count) {
+  const remaining = HKUST_ROSTER.filter(m => !excludeIds.includes(m.id));
+  return remaining.slice(0, count);
+}
+
+function createPlayers() {
+  state.players = [];
+  const count = state.mode === 'dojo' ? 3 : state.teamSize;
+
+  const formations3 = [
+    { rx: 0.25, ry: 0.50 },
+    { rx: 0.38, ry: 0.22 },
+    { rx: 0.38, ry: 0.78 }
+  ];
+  const formations5 = [
+    { rx: 0.22, ry: 0.50 },
+    { rx: 0.32, ry: 0.20 },
+    { rx: 0.32, ry: 0.80 },
+    { rx: 0.43, ry: 0.35 },
+    { rx: 0.43, ry: 0.65 }
+  ];
+  const form = count === 3 ? formations3 : formations5;
+
+  const team0Roster = buildSquadFromRoster(state.selectedCaptainId, count);
+  const team1Roster = buildOpponentSquad(team0Roster.map(m => m.id), count);
+
+  for (let i = 0; i < count; i++) {
+    const r = team0Roster[i];
+    const startX = WORLD.PAD_X + WORLD.COURT_W * form[i].rx;
+    const startY = WORLD.PAD_Y + WORLD.COURT_H * form[i].ry;
+    state.players.push({
+      id: `t0_${i}`,
+      team: 0,
+      roster: r,
+      number: r.jersey,
+      isHuman: i === 0,
+      humanIndex: i === 0 ? 1 : 0,
+      x: startX, y: startY, z: 0,
+      prevX: startX, prevY: startY, prevZ: 0,
+      vx: 0, vy: 0, vz: 0,
+      radius: 16,
+      facing: 0,
+      prevFacing: 0,
+      stridePhase: i * 1.4,
+      holdTimer: 0,
+      stepsTaken: 0,
+      stepDistAccum: 0,
+      jumpedFromOutsideZone: true,
+      isJumping: false,
+      jumpCharge: 0,
+      isCharging: false,
+      diveCooldown: 0,
+      diveTimer: 0
+    });
+  }
+
+  for (let i = 0; i < count; i++) {
+    if (state.mode === 'dojo' && i > 1) continue;
+    const r = team1Roster[i];
+    const isP2 = state.mode === '2p' && i === 0;
+    const startX = WORLD.W - WORLD.PAD_X - WORLD.COURT_W * form[i].rx;
+    const startY = WORLD.PAD_Y + WORLD.COURT_H * form[i].ry;
+    state.players.push({
+      id: `t1_${i}`,
+      team: 1,
+      roster: r,
+      number: r.jersey,
+      isHuman: isP2,
+      humanIndex: isP2 ? 2 : 0,
+      x: startX, y: startY, z: 0,
+      prevX: startX, prevY: startY, prevZ: 0,
+      vx: 0, vy: 0, vz: 0,
+      radius: 16,
+      facing: Math.PI,
+      prevFacing: Math.PI,
+      stridePhase: i * 1.7,
+      holdTimer: 0,
+      stepsTaken: 0,
+      stepDistAccum: 0,
+      jumpedFromOutsideZone: true,
+      isJumping: false,
+      jumpCharge: 0,
+      isCharging: false,
+      diveCooldown: 0,
+      diveTimer: 0
+    });
+  }
+}
+
+function resetPlayerPossessionCounters(p) {
+  p.holdTimer = 0;
+  p.stepsTaken = 0;
+  p.stepDistAccum = 0;
+  p.isCharging = false;
+  p.jumpCharge = 0;
+}
+
+function resetBallToTeam(teamIdx, nearFrameIdx = null) {
+  state.possession = teamIdx;
+  state.passesUsed = 0;
+  clearBallTrail();
+
+  const teamPlayers = state.players.filter(p => p.team === teamIdx);
+  const carrier = teamPlayers.find(p => p.isHuman) || teamPlayers[0];
+
+  teamPlayers.forEach((p, idx) => {
+    p.z = 0; p.prevZ = 0; p.vz = 0;
+    p.isJumping = false;
+    resetPlayerPossessionCounters(p);
+    if (nearFrameIdx !== null) {
+      const f = FRAMES[nearFrameIdx];
+      const dir = f.normalX;
+      p.x = clamp(f.x + dir * (WORLD.D_ZONE_R + 48 + idx * 35), WORLD.PAD_X + 45, WORLD.W - WORLD.PAD_X - 45);
+      p.y = clamp(WORLD.CENTER_Y + (idx - 1) * 72, WORLD.PAD_Y + 45, WORLD.H - WORLD.PAD_Y - 45);
+      p.prevX = p.x;
+      p.prevY = p.y;
+    }
+  });
+
+  state.ball = {
+    x: carrier.x, y: carrier.y, z: 18,
+    prevX: carrier.x, prevY: carrier.y, prevZ: 18,
+    vx: 0, vy: 0, vz: 0,
+    radius: 9,
+    state: 'HELD',
+    holder: carrier,
+    lastTouchTeam: teamIdx,
+    passTarget: null,
+    targetFrame: null,
+    predictedLanding: null,
+    isJumpShot: false,
+    isZeroDegree: false,
+    isReverse120: false,
+    isSweetSpot: false,
+    isOverdriveShot: false,
+    spin: 0
+  };
+
+  if (state.mode === '1p' || state.mode === 'dojo') {
+    if (teamIdx === 0) switchHumanControlTo(carrier, 1);
+  } else if (state.mode === '2p') {
+    switchHumanControlTo(carrier, teamIdx === 0 ? 1 : 2);
+  }
+
+  updateHUD();
+}
+
+function switchHumanControlTo(player, humanIndex = 1) {
+  if (!player || player.team !== (humanIndex === 1 ? 0 : 1)) return;
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    if (p.humanIndex === humanIndex) {
+      p.isHuman = false;
+      p.humanIndex = 0;
+    }
+  }
+  player.isHuman = true;
+  player.humanIndex = humanIndex;
+  updateHUD();
+}
+
+// ----------------------------------------------------------------------------
+// 9. PASSING, ZERO-DEGREE & 120° REVERSE JUMP-SHOTS & REFLEX REBOUND CATCHES
+// ----------------------------------------------------------------------------
+function findBestPassReceiver(passer) {
+  let bestTarget = null;
+  let bestScore = -9999;
+  for (let i = 0; i < state.players.length; i++) {
+    const tm = state.players[i];
+    if (tm.team !== passer.team || tm === passer) continue;
+    const dx = tm.x - passer.x;
+    const dy = tm.y - passer.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 25) continue;
+    const aligned = Math.cos(Math.atan2(dy, dx) - passer.facing);
+    const score = aligned * 240 + Math.min(d, 360) * 0.35;
+    if (score > bestScore) {
+      bestScore = score;
+      bestTarget = tm;
+    }
+  }
+  return bestTarget;
+}
+
+function findBestTargetFrame(shooter) {
+  const dLeft = dist(shooter.x, shooter.y, FRAMES[0].x, FRAMES[0].y);
+  const dRight = dist(shooter.x, shooter.y, FRAMES[1].x, FRAMES[1].y);
+
+  const leftBlocked = state.lastFrameShot === 0 && state.frameStreak >= 3;
+  const rightBlocked = state.lastFrameShot === 1 && state.frameStreak >= 3;
+
+  if (leftBlocked && !rightBlocked) return FRAMES[1];
+  if (rightBlocked && !leftBlocked) return FRAMES[0];
+
+  const aimX = Math.cos(shooter.facing);
+  if (dLeft < 360 && aimX < -0.15) return FRAMES[0];
+  if (dRight < 360 && aimX > 0.15) return FRAMES[1];
+  return dLeft < dRight ? FRAMES[0] : FRAMES[1];
+}
+
+function performPass(passer, explicitTarget = null) {
+  if (!state.ball || state.ball.holder !== passer) return;
+
+  if (state.passesUsed >= 3) {
+    sfx.playWhistle(true);
+    triggerHaptic([40, 40, 80]);
+    handleFault(passer.team, '4TH PASS VIOLATION! (MAX 3 PASSES)', passer.x, passer.y);
+    return;
+  }
+
+  const bestTarget = explicitTarget || findBestPassReceiver(passer);
+  if (!bestTarget) return;
+
+  state.passesUsed++;
+  resetPlayerPossessionCounters(passer);
+
+  // Build Overdrive on crisp team passes
+  state.overdrive[passer.team] = clamp(state.overdrive[passer.team] + 12, 0, 100);
+
+  const dx = bestTarget.x - passer.x;
+  const dy = bestTarget.y - passer.y;
+  const d = Math.max(1, Math.hypot(dx, dy));
+  const passSpeed = 660 + (passer.roster.tac - 80) * 4;
+
+  state.ball.state = 'PASS';
+  state.ball.holder = null;
+  state.ball.passTarget = bestTarget;
+  state.ball.vx = (dx / d) * passSpeed;
+  state.ball.vy = (dy / d) * passSpeed;
+  state.ball.vz = 65;
+
+  sfx.playPass();
+  triggerHaptic(18);
+  addFloatingText(passer.x, passer.y - 26, `PASS ${state.passesUsed}/3`, '#34d399');
+  updateHUD();
+
+  if (state.mode === 'dojo' && state.dojoStep === 0 && state.passesUsed >= 2) {
+    showCallout('CRISP PASSING! NOW SHOOT BEFORE 3 STEPS!', 'info');
+  }
+}
+
+function startJumpOrCharge(player) {
+  if (!state.ball || state.ball.holder !== player) return;
+  if (!player.isCharging) {
+    player.isCharging = true;
+    player.jumpCharge = 0.2;
+  }
+  if (!player.isJumping && player.z <= 1) {
+    player.jumpedFromOutsideZone = (getForbiddenZone(player.x, player.y) === -1);
+    player.isJumping = true;
+    const jumpBoost = 250 + (player.roster.fit - 82) * 2.2;
+    player.vz = jumpBoost;
+    sfx.playJump();
+    triggerHaptic(24);
+    spawnParticles(player.x, player.y, '#fbbf24', 9, 95);
+  }
+}
+
+function triggerPureJump(player) {
+  if (!player.isJumping && player.z <= 1) {
+    player.jumpedFromOutsideZone = (getForbiddenZone(player.x, player.y) === -1);
+    player.isJumping = true;
+    player.vz = 250 + (player.roster.fit - 82) * 2.2;
+    sfx.playJump();
+    triggerHaptic(22);
+    spawnParticles(player.x, player.y, '#e2e8f0', 8, 90);
+  }
+}
+
+function releaseShot(player, isQuickTap = false) {
+  if (!state.ball || state.ball.holder !== player) return;
+
+  const targetFrame = findBestTargetFrame(player);
+
+  if (state.lastFrameShot === targetFrame.id && state.frameStreak >= 3) {
+    sfx.playWhistle(true);
+    triggerHaptic([40, 40, 80]);
+    handleFault(player.team, '4TH CONSECUTIVE SHOT ON SAME FRAME!', player.x, player.y);
+    return;
+  }
+
+  // Official FITB Forbidden Zone Grounded Rule
+  if (player.z <= 2 && getForbiddenZone(player.x, player.y) !== -1) {
+    sfx.playWhistle(true);
+    triggerHaptic([40, 40, 80]);
+    handleFault(player.team, 'FORBIDDEN ZONE VIOLATION!', player.x, player.y);
+    return;
+  }
+
+  // Official FITB Airborne Take-off Rule
+  if (player.z > 2 && !player.jumpedFromOutsideZone) {
+    sfx.playWhistle(true);
+    handleFault(player.team, 'JUMPED FROM INSIDE 3M D-ZONE!', player.x, player.y);
+    return;
+  }
+
+  const isAirborne = player.z > 10;
+  const charge = isQuickTap ? 0.72 : clamp(player.jumpCharge || 0.72, 0.35, 1.0);
+  // Gold Sweet-Spot Timing Window: 0.68 to 0.88 charge
+  const isSweetSpot = !isQuickTap && charge >= 0.68 && charge <= 0.88;
+  const isOverdriveShot = state.overdrive[player.team] >= 100;
+
+  if (isOverdriveShot) {
+    state.overdrive[player.team] = 0;
+  }
+
+  // Detect 0° Zero-Degree Baseline Shot vs 120° Reverse Over-Zone Shot
+  const attackAngleDeg = getAttackAngleDeg(player, targetFrame);
+  const isZeroDegree = attackAngleDeg <= 18;
+  const isReverse120 = isAirborne && attackAngleDeg >= 105 && attackAngleDeg <= 135;
+
+  const shoBonus = (player.roster.sho - 80) * 5.5;
+  const shotSpeed = 720 + charge * 240 + shoBonus + (isSweetSpot ? 125 : 0) + (isOverdriveShot ? 160 : 0);
+
+  const aimOffsetY = clamp(Math.sin(player.facing) * 26, -22, 22);
+  const tx = targetFrame.x;
+  const ty = targetFrame.y + aimOffsetY;
+
+  const dx = tx - player.x;
+  const dy = ty - player.y;
+  const d = Math.max(1, Math.hypot(dx, dy));
+
+  state.ball.state = 'SHOT';
+  state.ball.holder = null;
+  state.ball.targetFrame = targetFrame;
+  state.ball.vx = (dx / d) * shotSpeed;
+  state.ball.vy = (dy / d) * shotSpeed;
+  state.ball.vz = -18;
+  state.ball.isJumpShot = isAirborne;
+  state.ball.isZeroDegree = isZeroDegree;
+  state.ball.isReverse120 = isReverse120;
+  state.ball.isSweetSpot = isSweetSpot;
+  state.ball.isOverdriveShot = isOverdriveShot;
+
+  resetPlayerPossessionCounters(player);
+
+  if (state.lastFrameShot === targetFrame.id) {
+    state.frameStreak++;
+  } else {
+    state.lastFrameShot = targetFrame.id;
+    state.frameStreak = 1;
+  }
+
+  sfx.playShoot(isSweetSpot, isOverdriveShot);
+  triggerHaptic(isOverdriveShot ? [40, 30, 60] : isSweetSpot ? 35 : 22);
+
+  if (isOverdriveShot) {
+    addFloatingText(player.x, player.y - 38, '🔥 RED BIRD OVERDRIVE SMASH!', '#f43f5e');
+    spawnParticles(player.x, player.y, '#f43f5e', 22, 180);
+  } else if (isReverse120) {
+    state.overdrive[player.team] = clamp(state.overdrive[player.team] + 28, 0, 100);
+    addFloatingText(player.x, player.y - 36, `120° REVERSE OVER-ZONE (${attackAngleDeg}°)!`, '#c084fc');
+    spawnParticles(player.x, player.y, '#c084fc', 18, 165);
+  } else if (isZeroDegree) {
+    state.overdrive[player.team] = clamp(state.overdrive[player.team] + 22, 0, 100);
+    addFloatingText(player.x, player.y - 34, `0° BASELINE SNIPE (${attackAngleDeg}°)!`, '#22d3ee');
+    spawnParticles(player.x, player.y, '#22d3ee', 16, 150);
+  } else if (isSweetSpot) {
+    state.overdrive[player.team] = clamp(state.overdrive[player.team] + 18, 0, 100);
+    addFloatingText(player.x, player.y - 34, 'GOLD SWEET-SPOT SHOT!', '#fbbf24');
+    spawnParticles(player.x, player.y, '#fbbf24', 15, 145);
+  } else if (isAirborne) {
+    addFloatingText(player.x, player.y - 30, 'AIRBORNE RELEASE!', '#e2e8f0');
+  }
+
+  updateHUD();
+}
+
+function triggerDefensiveDive(player) {
+  if (player.diveCooldown > 0 || player.z > 2) return;
+  player.diveTimer = 0.34;
+  player.diveCooldown = 0.72;
+
+  if (state.ball && state.ball.state === 'REBOUND' && state.ball.predictedLanding) {
+    const land = state.ball.predictedLanding;
+    const d = dist(player.x, player.y, land.x, land.y);
+    if (d > 8 && d < 245) {
+      player.facing = Math.atan2(land.y - player.y, land.x - player.x);
+    }
+  }
+
+  const defBonus = (player.roster.def - 80) * 3.5;
+  const diveSpd = 425 + defBonus;
+  player.vx = Math.cos(player.facing) * diveSpd;
+  player.vy = Math.sin(player.facing) * diveSpd;
+  sfx.playJump();
+  triggerHaptic(25);
+  spawnParticles(player.x, player.y, '#94a3b8', 8, 85);
+}
+
+// ----------------------------------------------------------------------------
+// 10. SCORING, FAULTS & DOJO PROGRESSION
+// ----------------------------------------------------------------------------
+function awardPoint(scoringTeam, reasonText, x, y, meta = {}) {
+  if (state.gameOver) return;
+
+  state.scores[scoringTeam]++;
+  state.overdrive[scoringTeam] = clamp(state.overdrive[scoringTeam] + 20, 0, 100);
+
+  if (scoringTeam === 0) {
+    if (meta.wasJumpShot) state.stats.jumpShotsScored++;
+    if (meta.wasZeroDeg) state.stats.zeroDegShots++;
+    if (meta.wasReverse120) state.stats.reverse120Shots++;
+  }
+
+  sfx.playScoreCheer();
+  triggerHaptic([35, 50, 70]);
+  showCallout(`${reasonText} (+1 ${state.teamNames[scoringTeam]})`, 'score');
+  spawnParticles(x, y, state.teamAccent[scoringTeam], 28, 230);
+  addFloatingText(x, y - 20, `+1 ${state.teamNames[scoringTeam]}`, state.teamAccent[scoringTeam]);
+
+  if (state.mode === 'dojo') {
+    advanceDojoDrill();
+    resetBallToTeam(0, FRAMES[1].id);
+    return;
+  }
+
+  if (state.scores[scoringTeam] >= state.targetScore) {
+    endMatch(scoringTeam);
+    return;
+  }
+
+  const otherTeam = 1 - scoringTeam;
+  const nearFrame = x < WORLD.CENTER_X ? 0 : 1;
+  resetBallToTeam(otherTeam, nearFrame);
+}
+
+function handleFault(faultingTeam, reasonText, x, y) {
+  const benefitingTeam = 1 - faultingTeam;
+  if (state.mode === 'dojo') {
+    showCallout(`FITB RULE FAULT: ${reasonText}`, 'fault');
+    resetBallToTeam(0);
+    return;
+  }
+
+  state.scores[benefitingTeam]++;
+  sfx.playWhistle(true);
+  showCallout(`${reasonText} (+1 ${state.teamNames[benefitingTeam]})`, 'fault');
+  spawnParticles(x, y, '#f43f5e', 22, 185);
+
+  if (state.scores[benefitingTeam] >= state.targetScore) {
+    endMatch(benefitingTeam);
+    return;
+  }
+
+  const nearFrame = x < WORLD.CENTER_X ? 0 : 1;
+  resetBallToTeam(benefitingTeam, nearFrame);
+}
+
+function endMatch(winnerIdx) {
+  state.gameOver = true;
+  state.running = false;
+  updateHUD();
+
+  const vicModal = document.getElementById('victoryModal');
+  document.getElementById('victoryTitle').textContent = `${state.teamNames[winnerIdx]} WIN AT S.H. HO!`;
+  document.getElementById('victoryTitle').style.color = state.teamAccent[winnerIdx];
+  document.getElementById('vicScore1').textContent = state.scores[0];
+  document.getElementById('vicScore2').textContent = state.scores[1];
+  document.getElementById('statJumpShots').textContent = state.stats.jumpShotsScored;
+  document.getElementById('statCatches').textContent = state.stats.reboundCatches;
+  document.getElementById('statZeroDeg').textContent = state.stats.zeroDegShots;
+  document.getElementById('statReverseDeg').textContent = state.stats.reverse120Shots;
+  vicModal.classList.remove('hidden');
+}
+
+// ----------------------------------------------------------------------------
+// 11. S.H. HO SPORTS HALL PRACTICE DOJO DRILLS
+// ----------------------------------------------------------------------------
+const DOJO_DRILLS = [
+  {
+    title: 'Drill 1: 3-Step & 3-Pass Possession Rhythm',
+    desc: 'Make 2 crisp passes [K / E / Right-Click] before taking 3 steps or holding for 3 seconds, then score on either frame!'
+  },
+  {
+    title: 'Drill 2: Jump-Shot & Mid-Air Release Rule',
+    desc: 'Leap from OUTSIDE the 3m D-zone [SPACE] and release [J / Left-Click] BEFORE landing inside the Forbidden Zone!'
+  },
+  {
+    title: 'Drill 3: 0° Zero-Degree Baseline Snipe',
+    desc: 'Cut tight along the top or bottom endline (watch the ANG badge hit 0°–18° ZERO) and whip a sharp cross-frame baseline shot!'
+  },
+  {
+    title: 'Drill 4: 120° Reverse Over-Zone Shot',
+    desc: 'Sprint down the wing, jump over the 3m D-zone PAST the frame plane (105°–135° REV angle), and snap a backward shot in mid-air!'
+  },
+  {
+    title: 'Drill 5: Gold Sweet-Spot Timing Smash',
+    desc: 'Hold [J / SHOOT] and release right inside the glowing Gold arc around your player for a high-speed Sweet-Spot rebound!'
+  },
+  {
+    title: 'Drill 6: Reflex Rebound Dive Catch',
+    desc: 'Watch the closing target ring as the rebound drops—hit [L / SHIFT / CATCH] right before impact for a diving Reflex Catch!'
+  }
+];
+
+function setupDojoStep(stepIdx) {
+  state.dojoStep = stepIdx % DOJO_DRILLS.length;
+  state.dojoProgress = 0;
+  const drill = DOJO_DRILLS[state.dojoStep];
+  document.getElementById('dojoStepBadge').textContent = `DRILL ${state.dojoStep + 1} / ${DOJO_DRILLS.length}`;
+  document.getElementById('dojoTitle').textContent = drill.title;
+  document.getElementById('dojoDesc').textContent = drill.desc;
+  updateHUD(true);
+
+  if (state.dojoStep === 5) {
+    resetBallToTeam(1, 0);
+  } else {
+    resetBallToTeam(0, 0);
+  }
+}
+
+function advanceDojoDrill() {
+  setupDojoStep(state.dojoStep + 1);
+}
+
+// ----------------------------------------------------------------------------
+// 12. AI BRAIN (RESPECTS 3-STEP & 3-SECOND RULES + 0° & 120° SHOTS)
+// ----------------------------------------------------------------------------
+function updateAI(dt, isAttractMode = false) {
+  const aiSpeedMult = isAttractMode ? 0.85 : (state.difficulty === 'easy' ? 0.74 : state.difficulty === 'pro' ? 0.94 : 1.08);
+  const baseSpeed = 236 * aiSpeedMult;
+
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    if (p.isHuman && !isAttractMode) continue;
+
+    // 1. AI HAS THE BALL
+    if (state.ball && state.ball.holder === p) {
+      let targetFrame = p.team === 0 ? FRAMES[1] : FRAMES[0];
+      if (state.lastFrameShot === targetFrame.id && state.frameStreak >= 3) {
+        targetFrame = targetFrame.id === 0 ? FRAMES[1] : FRAMES[0];
+      }
+
+      const dFrame = dist(p.x, p.y, targetFrame.x, targetFrame.y);
+      p.facing = Math.atan2(targetFrame.y - p.y, targetFrame.x - p.x);
+
+      const mustActNow = state.passesUsed >= 3 || p.holdTimer > 1.75 || p.stepsTaken >= 2;
+      const inRange = dFrame < WORLD.D_ZONE_R + 85;
+      const isWinger = p.roster.primary.includes('Wing');
+      const angDeg = getAttackAngleDeg(p, targetFrame);
+      const isAngleAttack = isWinger && (angDeg <= 18 || (angDeg >= 105 && angDeg <= 135));
+
+      if (!mustActNow && !inRange && !isAngleAttack && Math.random() < 0.045) {
+        const mates = state.players.filter(m => m.team === p.team && m !== p);
+        if (mates.length > 0) {
+          mates.sort((a, b) => dist(a.x, a.y, targetFrame.x, targetFrame.y) - dist(b.x, b.y, targetFrame.x, targetFrame.y));
+          performPass(p, mates[0]);
+          continue;
+        }
+      }
+
+      if (!inRange && !mustActNow && !isAngleAttack) {
+        p.vx = Math.cos(p.facing) * baseSpeed;
+        p.vy = Math.sin(p.facing) * baseSpeed;
+      } else {
+        if (!p.isCharging) startJumpOrCharge(p);
+        p.vx = Math.cos(p.facing) * (baseSpeed * 0.72);
+        p.vy = Math.sin(p.facing) * (baseSpeed * 0.72);
+        p.jumpCharge = Math.min(0.84, p.jumpCharge + dt * 1.45);
+
+        if (p.z > 22 || p.holdTimer > 2.2 || p.stepsTaken >= 3) {
+          releaseShot(p);
+        }
+      }
+      continue;
+    }
+
+    // 2. REBOUND IN FLIGHT
+    if (state.ball && state.ball.state === 'REBOUND' && state.ball.predictedLanding) {
+      const land = state.ball.predictedLanding;
+      if (p.team !== state.ball.lastTouchTeam) {
+        const dx = land.x - p.x;
+        const dy = land.y - p.y;
+        const d = Math.max(1, Math.hypot(dx, dy));
+        p.facing = Math.atan2(dy, dx);
+        p.vx = (dx / d) * (baseSpeed * 1.08);
+        p.vy = (dy / d) * (baseSpeed * 1.08);
+
+        if (d < 54 && d > 18 && (isAttractMode || state.difficulty !== 'easy')) {
+          triggerDefensiveDive(p);
+        }
+        continue;
+      }
+    }
+
+    // 3. OFF-BALL SPACING & CRESCENT DEFENSE
+    const isAttacking = state.possession === p.team;
+    const teamMates = state.players.filter(m => m.team === p.team);
+    const teamIndex = teamMates.indexOf(p);
+    const totalOnTeam = teamMates.length;
+
+    if (isAttacking) {
+      const attackFrame = p.team === 0 ? FRAMES[1] : FRAMES[0];
+      const spreadAngle = ((teamIndex + 0.5) / totalOnTeam - 0.5) * 2.15;
+      const desiredR = WORLD.D_ZONE_R + 92 + (teamIndex % 2) * 52;
+      const gx = clamp(attackFrame.x + attackFrame.normalX * Math.cos(spreadAngle) * desiredR, WORLD.PAD_X + 42, WORLD.W - WORLD.PAD_X - 42);
+      const gy = clamp(attackFrame.y + Math.sin(spreadAngle) * desiredR, WORLD.PAD_Y + 42, WORLD.H - WORLD.PAD_Y - 42);
+
+      const dx = gx - p.x;
+      const dy = gy - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 14) {
+        p.vx = (dx / d) * (baseSpeed * 0.85);
+        p.vy = (dy / d) * (baseSpeed * 0.85);
+        p.facing = Math.atan2(dy, dx);
+      } else {
+        p.vx *= 0.8;
+        p.vy *= 0.8;
+      }
+    } else {
+      const ballX = state.ball ? state.ball.x : WORLD.CENTER_X;
+      const defendFrame = ballX < WORLD.CENTER_X ? FRAMES[0] : FRAMES[1];
+      const arcAngle = ((teamIndex + 0.5) / totalOnTeam - 0.5) * 2.3;
+      const defenseRadius = WORLD.D_ZONE_R + 48 + (teamIndex % 2) * 38;
+
+      const gx = clamp(defendFrame.x + defendFrame.normalX * Math.cos(arcAngle) * defenseRadius, WORLD.PAD_X + 35, WORLD.W - WORLD.PAD_X - 35);
+      const gy = clamp(defendFrame.y + Math.sin(arcAngle) * defenseRadius, WORLD.PAD_Y + 35, WORLD.H - WORLD.PAD_Y - 35);
+
+      const dx = gx - p.x;
+      const dy = gy - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 10) {
+        p.vx = (dx / d) * (baseSpeed * 0.9);
+        p.vy = (dy / d) * (baseSpeed * 0.9);
+        p.facing = Math.atan2(state.ball ? state.ball.y - p.y : dy, state.ball ? state.ball.x - p.x : dx);
+      } else {
+        p.vx *= 0.75;
+        p.vy *= 0.75;
+      }
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 13. FIXED-TIMESTEP PHYSICS ENGINE (1/120s SUB-STEPS + FITB RULE ENFORCEMENT)
+// ----------------------------------------------------------------------------
+function handleHumanInput(dt) {
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1) {
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || (state.mode !== '2p' && keys['ArrowUp'])) my -= 1;
+    if (keys['KeyS'] || (state.mode !== '2p' && keys['ArrowDown'])) my += 1;
+    if (keys['KeyA'] || (state.mode !== '2p' && keys['ArrowLeft'])) mx -= 1;
+    if (keys['KeyD'] || (state.mode !== '2p' && keys['ArrowRight'])) mx += 1;
+
+    if (touchInput.active) {
+      mx = touchInput.dx;
+      my = touchInput.dy;
+    }
+
+    const len = Math.hypot(mx, my);
+    const speed = 272 + (p1.roster.sta - 82) * 2.2;
+    if (p1.diveTimer <= 0) {
+      if (len > 0.08) {
+        const clampedLen = Math.min(1, len);
+        const targetVx = (mx / len) * speed * clampedLen;
+        const targetVy = (my / len) * speed * clampedLen;
+
+        if (Math.hypot(p1.vx, p1.vy) > 160 && (targetVx * p1.vx + targetVy * p1.vy) < -8000) {
+          sfx.playShoeSqueak();
+          spawnParticles(p1.x, p1.y + 8, 'rgba(255,255,255,0.45)', 4, 55);
+        }
+
+        p1.vx = targetVx;
+        p1.vy = targetVy;
+        if (!p1.isCharging || touchInput.shootTouchId === null) {
+          p1.facing = Math.atan2(p1.vy, p1.vx);
+        }
+      } else {
+        p1.vx *= 0.74;
+        p1.vy *= 0.74;
+      }
+    }
+
+    // Smart Auto-Jump at 3m Forbidden Zone Line
+    if (
+      state.assists.autoJumpAtZone &&
+      state.ball &&
+      state.ball.holder === p1 &&
+      !p1.isJumping &&
+      p1.z <= 1 &&
+      len > 0.45
+    ) {
+      const lookAheadX = p1.x + Math.cos(p1.facing) * 26;
+      const lookAheadY = p1.y + Math.sin(p1.facing) * 26;
+      if (getForbiddenZone(lookAheadX, lookAheadY) !== -1 && (p1.isCharging || state.touchUIVisible)) {
+        startJumpOrCharge(p1);
+      }
+    }
+
+    if (state.ball && state.ball.holder === p1) {
+      touchInput.aimLockedFrame = findBestTargetFrame(p1);
+      touchInput.passLockedMate = findBestPassReceiver(p1);
+    } else {
+      touchInput.aimLockedFrame = null;
+      touchInput.passLockedMate = null;
+    }
+
+    if (p1.isCharging) {
+      p1.jumpCharge = Math.min(1.0, p1.jumpCharge + dt * 1.42);
+      if (!touchInput.active && touchInput.shootTouchId === null && (Math.abs(mouse.worldX - p1.x) > 10 || Math.abs(mouse.worldY - p1.y) > 10)) {
+        p1.facing = Math.atan2(mouse.worldY - p1.y, mouse.worldX - p1.x);
+      }
+    }
+  }
+
+  if (state.mode === '2p') {
+    const p2 = state.players.find(p => p.humanIndex === 2);
+    if (p2) {
+      let mx = 0, my = 0;
+      if (keys['ArrowUp']) my -= 1;
+      if (keys['ArrowDown']) my += 1;
+      if (keys['ArrowLeft']) mx -= 1;
+      if (keys['ArrowRight']) mx += 1;
+
+      const len = Math.hypot(mx, my);
+      const speed = 270;
+      if (p2.diveTimer <= 0) {
+        if (len > 0.05) {
+          p2.vx = (mx / len) * speed;
+          p2.vy = (my / len) * speed;
+          p2.facing = Math.atan2(p2.vy, p2.vx);
+        } else {
+          p2.vx *= 0.76;
+          p2.vy *= 0.76;
+        }
+      }
+      if (p2.isCharging) {
+        p2.jumpCharge = Math.min(1.0, p2.jumpCharge + dt * 1.42);
+      }
+    }
+  }
+}
+
+function capturePrevState() {
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    p.prevX = p.x;
+    p.prevY = p.y;
+    p.prevZ = p.z;
+    p.prevFacing = p.facing;
+  }
+  if (state.ball) {
+    state.ball.prevX = state.ball.x;
+    state.ball.prevY = state.ball.y;
+    state.ball.prevZ = state.ball.z;
+  }
+  state.prevCameraZoom = state.cameraZoom;
+  state.prevCameraFocus.x = state.cameraFocus.x;
+  state.prevCameraFocus.y = state.cameraFocus.y;
+}
+
+function stepPhysics(dt, isAttractMode = false) {
+  capturePrevState();
+
+  // Hit-stop dramatic impact freeze (e.g., Reflex Catch or Overdrive Smash)
+  if (state.hitStopTimer > 0) {
+    state.hitStopTimer -= dt;
+    return;
+  }
+
+  if (state.slowMoTimer > 0) {
+    state.slowMoTimer -= dt;
+    state.timeScale = 0.36;
+    state.cameraZoom += (1.15 - state.cameraZoom) * 0.08;
+  } else {
+    state.timeScale += (1.0 - state.timeScale) * 0.1;
+    state.cameraZoom += (1.0 - state.cameraZoom) * 0.08;
+  }
+
+  const simDt = dt * state.timeScale;
+
+  for (let i = 0; i < 2; i++) {
+    if (FRAMES[i].bounceAnim > 0) {
+      FRAMES[i].bounceAnim = Math.max(0, FRAMES[i].bounceAnim - simDt * 3.4);
+    }
+  }
+
+  if (!isAttractMode) {
+    handleHumanInput(simDt);
+  }
+  updateAI(simDt, isAttractMode);
+
+  // Update Players & Enforce Official FITB 3-Step / 3-Second / Landing Rules
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    if (p.diveCooldown > 0) p.diveCooldown -= simDt;
+    if (p.diveTimer > 0) p.diveTimer -= simDt;
+
+    const oldX = p.x;
+    const oldY = p.y;
+    p.x += p.vx * simDt;
+    p.y += p.vy * simDt;
+
+    const movedDist = Math.hypot(p.x - oldX, p.y - oldY);
+    const planarSpeed = Math.hypot(p.vx, p.vy);
+    if (planarSpeed > 15 && p.z <= 2) {
+      p.stridePhase += planarSpeed * simDt * 0.065;
+    }
+
+    // Track 3-Step Rule when grounded with ball
+    if (!isAttractMode && state.ball && state.ball.holder === p && p.z <= 1) {
+      p.stepDistAccum += movedDist;
+      if (p.stepDistAccum >= 46) {
+        p.stepDistAccum -= 46;
+        p.stepsTaken++;
+        if (p.stepsTaken <= 3) {
+          sfx.playStepTick(p.stepsTaken);
+          addFloatingText(p.x, p.y - 30, `STEP ${p.stepsTaken}/3`, p.stepsTaken === 3 ? '#fbbf24' : '#38bdf8');
+          updateHUD();
+        } else {
+          sfx.playWhistle(true);
+          triggerHaptic([45, 45, 90]);
+          handleFault(p.team, '4-STEP TRAVELING VIOLATION! (MAX 3 STEPS)', p.x, p.y);
+          return;
+        }
+      }
+    }
+
+    // Vertical Jump & Landing Enforcement
+    if (p.z > 0 || p.vz !== 0) {
+      p.z += p.vz * simDt;
+      p.vz -= 650 * simDt;
+      if (p.z <= 0) {
+        p.z = 0;
+        p.vz = 0;
+        p.isJumping = false;
+
+        // Official FITB Landing Rule: Landing inside D-Zone OR landing with ball after jumping over D-Zone
+        if (!isAttractMode && state.ball && state.ball.holder === p) {
+          if (getForbiddenZone(p.x, p.y) !== -1) {
+            sfx.playWhistle(true);
+            triggerHaptic([45, 45, 90]);
+            handleFault(p.team, 'ILLEGAL LANDING IN FORBIDDEN ZONE!', p.x, p.y);
+            return;
+          }
+          // Count jump landing as a step if still holding ball
+          p.stepsTaken++;
+          if (p.stepsTaken > 3) {
+            sfx.playWhistle(true);
+            handleFault(p.team, 'LANDED WITH BALL (>3 STEPS)!', p.x, p.y);
+            return;
+          }
+          updateHUD();
+        }
+      }
+    }
+
+    p.x = clamp(p.x, 24, WORLD.W - 24);
+    p.y = clamp(p.y, 24, WORLD.H - 24);
+    resolveForbiddenZoneBoundary(p);
+
+    // Official FITB 3-Second Hold Rule
+    if (!isAttractMode && state.ball && state.ball.holder === p) {
+      p.holdTimer += simDt;
+      updateHUD();
+      if (p.holdTimer >= 3.0) {
+        sfx.playWhistle(true);
+        triggerHaptic([45, 45, 90]);
+        handleFault(p.team, '3-SECOND HOLD VIOLATION!', p.x, p.y);
+        return;
+      }
+    }
+  }
+
+  // Update Ball Physics
+  const b = state.ball;
+  if (!b) return;
+
+  if (b.state !== 'HELD') {
+    trailAccum += simDt;
+    if (trailAccum >= 0.013) {
+      trailAccum = 0;
+      const trailCol = b.isOverdriveShot ? '#f43f5e' : b.isReverse120 ? '#c084fc' : b.isZeroDegree ? '#22d3ee' : b.isSweetSpot ? '#fbbf24' : '#fde047';
+      pushBallTrail(b.x, b.y, b.z, trailCol);
+    }
+    b.spin += simDt * 18;
+  }
+
+  for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
+    if (ballTrail[i].active) {
+      ballTrail[i].alpha -= simDt * 2.8;
+      if (ballTrail[i].alpha <= 0) ballTrail[i].active = false;
+    }
+  }
+
+  if (b.state === 'HELD' && b.holder) {
+    b.x = b.holder.x + Math.cos(b.holder.facing) * 14;
+    b.y = b.holder.y + Math.sin(b.holder.facing) * 14;
+    b.z = 18 + b.holder.z;
+    state.cameraFocus.x = b.x;
+    state.cameraFocus.y = b.y;
+  }
+  else if (b.state === 'PASS') {
+    b.x += b.vx * simDt;
+    b.y += b.vy * simDt;
+    b.z = Math.max(14, b.z + b.vz * simDt);
+    b.vz -= 180 * simDt;
+
+    if (b.passTarget && dist(b.x, b.y, b.passTarget.x, b.passTarget.y) < 28) {
+      b.state = 'HELD';
+      b.holder = b.passTarget;
+      resetPlayerPossessionCounters(b.passTarget);
+      if (!isAttractMode) sfx.playCatch(false);
+
+      if (!isAttractMode) {
+        if ((state.mode === '1p' || state.mode === 'dojo') && b.passTarget.team === 0) {
+          switchHumanControlTo(b.passTarget, 1);
+        } else if (state.mode === '2p') {
+          switchHumanControlTo(b.passTarget, b.passTarget.team === 0 ? 1 : 2);
+        }
+        updateHUD();
+      }
+    } else if (!isInsideCourt(b.x, b.y, 40)) {
+      if (isAttractMode) resetBallToTeam(1 - b.lastTouchTeam, 0);
+      else handleFault(b.lastTouchTeam, 'ERRANT PASS OUT OF BOUNDS!', b.x, b.y);
+    }
+  }
+  else if (b.state === 'SHOT') {
+    b.x += b.vx * simDt;
+    b.y += b.vy * simDt;
+    b.z = Math.max(12, b.z + b.vz * simDt);
+
+    const f = b.targetFrame;
+    const distToFrameX = Math.abs(b.x - f.x);
+    const distToFrameY = Math.abs(b.y - f.y);
+
+    if (distToFrameX <= 16) {
+      if (distToFrameY <= WORLD.FRAME_HALF_H - 4) {
+        f.bounceAnim = 1.0;
+        f.hitY = b.y;
+        if (!isAttractMode) {
+          sfx.playFrameBoing();
+          triggerHaptic(32);
+          if (b.isOverdriveShot) state.hitStopTimer = 0.06;
+        }
+        const sparkCol = b.isOverdriveShot ? '#f43f5e' : b.isReverse120 ? '#c084fc' : b.isZeroDegree ? '#22d3ee' : '#fbbf24';
+        spawnParticles(f.x, b.y, sparkCol, 22, 225);
+
+        const incomingSpeed = Math.hypot(b.vx, b.vy);
+        const reboundSpeed = clamp(incomingSpeed * 0.70, 365, 620);
+
+        // Authentic Tchoukball Rebound Angle Geometry (0° Baseline vs 120° Reverse vs Standard)
+        let angleSpread;
+        if (b.isReverse120) {
+          // 120° Reverse Shot rebounds sharply backward across the court away from the attacker's wing
+          const wingSign = b.vy >= 0 ? 1 : -1;
+          angleSpread = wingSign * (0.76 + Math.random() * 0.14);
+        } else if (b.isZeroDegree) {
+          // 0° Baseline Shot cuts sharply across the face of the net into the opposite corner
+          const wingSign = b.vy >= 0 ? 1 : -1;
+          angleSpread = wingSign * (0.68 + Math.random() * 0.15);
+        } else {
+          angleSpread = ((b.y - f.y) / WORLD.FRAME_HALF_H) * 0.72 + (Math.random() - 0.5) * 0.22;
+        }
+
+        const reboundDirX = f.normalX * Math.cos(angleSpread);
+        const reboundDirY = Math.sin(angleSpread);
+
+        b.state = 'REBOUND';
+        b.vx = reboundDirX * reboundSpeed;
+        b.vy = reboundDirY * reboundSpeed;
+        b.z = 34;
+        b.vz = b.isOverdriveShot ? 135 : 155;
+
+        const flightTime = (b.vz + Math.sqrt(b.vz * b.vz + 2 * 390 * b.z)) / 390;
+        b.predictedLanding = {
+          x: b.x + b.vx * flightTime,
+          y: b.y + b.vy * flightTime
+        };
+
+        if (!isAttractMode) {
+          const closeDef = state.players.find(p => p.team !== b.lastTouchTeam && dist(p.x, p.y, b.predictedLanding.x, b.predictedLanding.y) < 115);
+          if (closeDef) {
+            state.slowMoTimer = 0.52;
+            state.cameraFocus.x = b.predictedLanding.x;
+            state.cameraFocus.y = b.predictedLanding.y;
+          }
+
+          if (state.assists.autoSwitchDefender && b.lastTouchTeam === 1) {
+            const team0Players = state.players.filter(p => p.team === 0);
+            team0Players.sort((a, c) => dist(a.x, a.y, b.predictedLanding.x, b.predictedLanding.y) - dist(c.x, c.y, b.predictedLanding.x, b.predictedLanding.y));
+            if (team0Players[0]) switchHumanControlTo(team0Players[0], 1);
+          }
+          updateHUD();
+        }
+      } else if (distToFrameY <= WORLD.FRAME_HALF_H + 10) {
+        if (isAttractMode) resetBallToTeam(1 - b.lastTouchTeam, f.id);
+        else {
+          sfx.playRimClank();
+          handleFault(b.lastTouchTeam, 'HIT METAL FRAME RIM!', f.x, b.y);
+        }
+      } else {
+        if (isAttractMode) resetBallToTeam(1 - b.lastTouchTeam, f.id);
+        else handleFault(b.lastTouchTeam, 'SHOT MISSED THE FRAME!', b.x, b.y);
+      }
+    } else if (!isInsideCourt(b.x, b.y, 25)) {
+      if (isAttractMode) resetBallToTeam(1 - b.lastTouchTeam, 0);
+      else handleFault(b.lastTouchTeam, 'SHOT OUT OF BOUNDS!', b.x, b.y);
+    }
+  }
+  else if (b.state === 'REBOUND') {
+    b.x += b.vx * simDt;
+    b.y += b.vy * simDt;
+    b.z += b.vz * simDt;
+    b.vz -= 390 * simDt;
+
+    for (let i = 0; i < state.players.length; i++) {
+      const p = state.players[i];
+      const catchRadius = p.diveTimer > 0 ? 42 : 25;
+      if (b.z <= 48 && dist(b.x, b.y, p.x, p.y) <= catchRadius) {
+        if (p.team !== b.lastTouchTeam) {
+          state.slowMoTimer = 0;
+          if (isAttractMode) {
+            resetBallToTeam(p.team);
+            return;
+          }
+
+          const isReflexCatch = p.diveTimer > 0 && b.z <= 22;
+          if (isReflexCatch) {
+            state.hitStopTimer = 0.065;
+            state.overdrive[p.team] = clamp(state.overdrive[p.team] + 30, 0, 100);
+          } else {
+            state.overdrive[p.team] = clamp(state.overdrive[p.team] + 15, 0, 100);
+          }
+
+          sfx.playCatch(isReflexCatch);
+          triggerHaptic([25, 30, 45]);
+          if (p.team === 0) state.stats.reboundCatches++;
+
+          if (state.catchRule === 'arcade') {
+            awardPoint(p.team, isReflexCatch ? 'REFLEX DIVING CATCH!' : 'CLEAN REBOUND CATCH!', p.x, p.y);
+          } else {
+            showCallout(isReflexCatch ? 'REFLEX DIVING CATCH! +30% OVERDRIVE!' : 'REBOUND CAUGHT! TURNOVER!', 'turnover');
+            spawnParticles(p.x, p.y, '#fbbf24', 22, 190);
+            addFloatingText(p.x, p.y - 25, isReflexCatch ? 'REFLEX CATCH!' : 'TURNOVER!', '#fbbf24');
+
+            state.possession = p.team;
+            state.passesUsed = 0;
+            b.state = 'HELD';
+            b.holder = p;
+            b.lastTouchTeam = p.team;
+            b.predictedLanding = null;
+            resetPlayerPossessionCounters(p);
+
+            if ((state.mode === '1p' || state.mode === 'dojo') && p.team === 0) {
+              switchHumanControlTo(p, 1);
+            } else if (state.mode === '2p') {
+              switchHumanControlTo(p, p.team === 0 ? 1 : 2);
+            }
+            updateHUD();
+
+            if (state.mode === 'dojo' && state.dojoStep === 5) {
+              advanceDojoDrill();
+            }
+          }
+          return;
+        }
+      }
+    }
+
+    if (b.z <= 0) {
+      b.z = 0;
+      state.slowMoTimer = 0;
+      if (isAttractMode) {
+        spawnParticles(b.x, b.y, state.teamAccent[b.lastTouchTeam], 18, 180);
+        resetBallToTeam(1 - b.lastTouchTeam, b.x < WORLD.CENTER_X ? 0 : 1);
+        return;
+      }
+
+      sfx.playBounceFloor();
+      const inDZone = getForbiddenZone(b.x, b.y) !== -1;
+      const inCourt = isInsideCourt(b.x, b.y, 0);
+
+      if (inDZone) {
+        handleFault(b.lastTouchTeam, 'REBOUND LANDED IN FORBIDDEN ZONE!', b.x, b.y);
+      } else if (!inCourt) {
+        handleFault(b.lastTouchTeam, 'REBOUND LANDED OUT OF BOUNDS!', b.x, b.y);
+      } else {
+        const label = b.isOverdriveShot
+          ? 'RED BIRD OVERDRIVE POINT!'
+          : b.isReverse120
+            ? '120° REVERSE OVER-ZONE POINT!'
+            : b.isZeroDegree
+              ? '0° ZERO-DEGREE BASELINE POINT!'
+              : b.isJumpShot
+                ? 'CLEAN JUMP-SHOT POINT!'
+                : 'CLEAN COURT REBOUND!';
+        awardPoint(b.lastTouchTeam, label, b.x, b.y, {
+          wasJumpShot: b.isJumpShot,
+          wasZeroDeg: b.isZeroDegree,
+          wasReverse120: b.isReverse120
+        });
+      }
+    }
+  }
+
+  for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+    const pt = particlePool[i];
+    if (pt.active) {
+      pt.x += pt.vx * simDt;
+      pt.y += pt.vy * simDt;
+      pt.vx *= 0.92;
+      pt.vy *= 0.92;
+      pt.life -= simDt;
+      if (pt.life <= 0) pt.active = false;
+    }
+  }
+
+  for (let i = 0; i < FLOAT_TEXT_POOL_SIZE; i++) {
+    const ft = floatTextPool[i];
+    if (ft.active) {
+      ft.y += ft.vy * simDt;
+      ft.life -= simDt;
+      if (ft.life <= 0) ft.active = false;
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 14. S.H. HO SPORTS HALL OFFSCREEN CACHE + INTERPOLATED RENDERER
+// ----------------------------------------------------------------------------
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+const courtCacheCanvas = document.createElement('canvas');
+const courtCacheCtx = courtCacheCanvas.getContext('2d');
+
+function rebuildCourtCache() {
+  const scale = 1.5;
+  courtCacheCanvas.width = WORLD.W * scale;
+  courtCacheCanvas.height = WORLD.H * scale;
+
+  const c = courtCacheCtx;
+  c.save();
+  c.scale(scale, scale);
+
+  // 1. S.H. Ho Sports Hall Deep Navy Surround
+  c.fillStyle = '#030b1a';
+  c.fillRect(0, 0, WORLD.W, WORLD.H);
+
+  // 2. HKUST Navy Apron
+  c.fillStyle = '#071b3d';
+  c.beginPath();
+  c.roundRect(12, 12, WORLD.W - 24, WORLD.H - 24, 24);
+  c.fill();
+  c.strokeStyle = '#fbbf24';
+  c.lineWidth = 2.5;
+  c.stroke();
+
+  // 3. Perimeter LED Stadium Boards (S.H. Ho Sports Hall Branding)
+  const drawLedBoard = (x, y, w, h, text) => {
+    c.fillStyle = '#002244';
+    c.beginPath();
+    c.roundRect(x, y, w, h, 6);
+    c.fill();
+    c.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    c.lineWidth = 1.5;
+    c.stroke();
+    c.fillStyle = '#fde68a';
+    c.font = 'bold 10px "Chakra Petch", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, x + w / 2, y + h / 2);
+  };
+  drawLedBoard(150, 17, 270, 20, 'HKUST S.H. HO SPORTS HALL');
+  drawLedBoard(780, 17, 270, 20, 'CLEAR WATER BAY • RED BIRDS');
+  drawLedBoard(150, WORLD.H - 37, 270, 20, 'OFFICIAL FITB 3-STEP & 3-SEC ARENA');
+  drawLedBoard(780, WORLD.H - 37, 270, 20, 'HKUST VARSITY TCHOUKBALL');
+
+  // 4. Maple Hardwood Court Floor
+  const woodGrad = c.createLinearGradient(WORLD.PAD_X, WORLD.PAD_Y, WORLD.W - WORLD.PAD_X, WORLD.H - WORLD.PAD_Y);
+  woodGrad.addColorStop(0, '#c88d55');
+  woodGrad.addColorStop(0.5, '#d8a16b');
+  woodGrad.addColorStop(1, '#bf8249');
+  c.fillStyle = woodGrad;
+  c.fillRect(WORLD.PAD_X, WORLD.PAD_Y, WORLD.COURT_W, WORLD.COURT_H);
+
+  const slatH = 14;
+  for (let y = WORLD.PAD_Y; y < WORLD.H - WORLD.PAD_Y; y += slatH) {
+    const rowIdx = Math.floor(y / slatH);
+    c.fillStyle = rowIdx % 2 === 0 ? 'rgba(255, 255, 255, 0.045)' : 'rgba(92, 48, 12, 0.055)';
+    c.fillRect(WORLD.PAD_X, y, WORLD.COURT_W, slatH - 1);
+    c.fillStyle = 'rgba(85, 42, 10, 0.14)';
+    c.fillRect(WORLD.PAD_X, y + slatH - 1, WORLD.COURT_W, 1);
+
+    const offset = (rowIdx * 97) % 160;
+    for (let x = WORLD.PAD_X + offset; x < WORLD.W - WORLD.PAD_X; x += 160) {
+      c.fillRect(x, y, 1.5, slatH);
+    }
+  }
+
+  const spotGrad = c.createRadialGradient(WORLD.CENTER_X, WORLD.CENTER_Y, 40, WORLD.CENTER_X, WORLD.CENTER_Y, 560);
+  spotGrad.addColorStop(0, 'rgba(255, 255, 255, 0.17)');
+  spotGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.03)');
+  spotGrad.addColorStop(1, 'rgba(0, 34, 68, 0.18)');
+  c.fillStyle = spotGrad;
+  c.fillRect(WORLD.PAD_X, WORLD.PAD_Y, WORLD.COURT_W, WORLD.COURT_H);
+
+  // 5. Center Court HKUST Red Bird Sundial Crest
+  c.save();
+  c.translate(WORLD.CENTER_X, WORLD.CENTER_Y);
+  c.fillStyle = 'rgba(0, 51, 102, 0.22)';
+  c.beginPath();
+  c.arc(0, 0, 82, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+  c.lineWidth = 3.5;
+  c.stroke();
+
+  // Stylized Red Bird Sundial Wings
+  c.fillStyle = 'rgba(225, 29, 72, 0.28)';
+  c.beginPath();
+  c.moveTo(-42, -16);
+  c.quadraticCurveTo(0, -36, 42, -16);
+  c.lineTo(0, 12);
+  c.closePath();
+  c.fill();
+
+  c.font = 'bold 20px "Oswald", sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(0, 51, 102, 0.55)';
+  c.fillText('HKUST', 0, -2);
+  c.font = 'bold 11px "Chakra Petch", sans-serif';
+  c.fillStyle = 'rgba(15, 23, 42, 0.52)';
+  c.fillText('S.H. HO SPORTS HALL', 0, 16);
+  c.restore();
+
+  // 6. Official 3-Meter Forbidden Zones (D-Zones) + 0° & 120° Tactical Markers
+  for (let i = 0; i < 2; i++) {
+    const f = FRAMES[i];
+    c.save();
+    c.beginPath();
+    if (f.id === 0) c.arc(f.x, f.y, WORLD.D_ZONE_R, -Math.PI / 2, Math.PI / 2);
+    else c.arc(f.x, f.y, WORLD.D_ZONE_R, Math.PI / 2, -Math.PI / 2);
+    c.closePath();
+
+    c.fillStyle = 'rgba(225, 29, 72, 0.21)';
+    c.fill();
+    c.clip();
+
+    c.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+    c.lineWidth = 3;
+    for (let s = -200; s < 240; s += 18) {
+      c.beginPath();
+      c.moveTo(f.x - 160 + s, f.y - 160);
+      c.lineTo(f.x + 160 + s, f.y + 160);
+      c.stroke();
+    }
+    c.restore();
+
+    c.save();
+    c.beginPath();
+    if (f.id === 0) c.arc(f.x, f.y, WORLD.D_ZONE_R, -Math.PI / 2, Math.PI / 2);
+    else c.arc(f.x, f.y, WORLD.D_ZONE_R, Math.PI / 2, -Math.PI / 2);
+    c.lineWidth = 4;
+    c.strokeStyle = '#ffffff';
+    c.stroke();
+
+    // 0° Baseline Zone Markers (top & bottom endline corners outside D-zone)
+    c.fillStyle = 'rgba(34, 211, 238, 0.18)';
+    c.beginPath();
+    c.arc(f.x + f.normalX * 14, f.y - WORLD.D_ZONE_R - 22, 18, 0, Math.PI * 2);
+    c.arc(f.x + f.normalX * 14, f.y + WORLD.D_ZONE_R + 22, 18, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = 'rgba(34, 211, 238, 0.65)';
+    c.font = 'bold 9px "Chakra Petch", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('0°', f.x + f.normalX * 14, f.y - WORLD.D_ZONE_R - 19);
+    c.fillText('0°', f.x + f.normalX * 14, f.y + WORLD.D_ZONE_R + 25);
+
+    // 120° Reverse Over-Zone Arc Markers (airborne past frame plane)
+    c.fillStyle = 'rgba(192, 132, 252, 0.22)';
+    c.beginPath();
+    c.arc(f.x - f.normalX * 14, f.y - WORLD.D_ZONE_R - 12, 16, 0, Math.PI * 2);
+    c.arc(f.x - f.normalX * 14, f.y + WORLD.D_ZONE_R + 12, 16, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = 'rgba(216, 180, 254, 0.72)';
+    c.fillText('120°', f.x - f.normalX * 14, f.y - WORLD.D_ZONE_R - 9);
+    c.fillText('120°', f.x - f.normalX * 14, f.y + WORLD.D_ZONE_R + 15);
+
+    c.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    c.font = 'bold 12px "Chakra Petch", sans-serif';
+    c.fillText('3m FORBIDDEN', f.x + f.normalX * (WORLD.D_ZONE_R * 0.54), f.y);
+    c.restore();
+  }
+
+  // 7. Crisp White FITB Court Boundary & Center Line
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 4.5;
+  c.strokeRect(WORLD.PAD_X, WORLD.PAD_Y, WORLD.COURT_W, WORLD.COURT_H);
+
+  c.beginPath();
+  c.setLineDash([12, 10]);
+  c.lineWidth = 3;
+  c.moveTo(WORLD.CENTER_X, WORLD.PAD_Y);
+  c.lineTo(WORLD.CENTER_X, WORLD.H - WORLD.PAD_Y);
+  c.stroke();
+  c.setLineDash([]);
+
+  c.restore();
+}
+
+function resizeCanvas() {
+  const container = document.getElementById('canvasContainer');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = container.clientWidth * dpr;
+  canvas.height = container.clientHeight * dpr;
+  rebuildCourtCache();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+
+  const scale = Math.min(rect.width / WORLD.W, rect.height / WORLD.H);
+  const offsetX = (rect.width - WORLD.W * scale) / 2;
+  const offsetY = (rect.height - WORLD.H * scale) / 2;
+
+  return {
+    x: (sx - offsetX) / scale,
+    y: (sy - offsetY) / scale
+  };
+}
+
+function render(alpha) {
+  const cw = canvas.width;
+  const ch = canvas.height;
+
+  ctx.fillStyle = '#030b1a';
+  ctx.fillRect(0, 0, cw, ch);
+
+  const baseScale = Math.min(cw / WORLD.W, ch / WORLD.H);
+  const isPortrait = ch > cw;
+  let modeZoom = 1.0;
+  if (state.cameraMode === 'action' || (state.cameraMode === 'auto' && isPortrait)) {
+    modeZoom = isPortrait ? 1.42 : 1.2;
+  }
+
+  const interpCamZoom = lerp(state.prevCameraZoom, state.cameraZoom, alpha);
+  const zoom = baseScale * modeZoom * interpCamZoom;
+
+  let ballX = WORLD.CENTER_X, ballY = WORLD.CENTER_Y, ballZ = 18;
+  if (state.ball) {
+    ballX = lerp(state.ball.prevX, state.ball.x, alpha);
+    ballY = lerp(state.ball.prevY, state.ball.y, alpha);
+    ballZ = lerp(state.ball.prevZ, state.ball.z, alpha);
+  }
+
+  const activeFocusX = state.slowMoTimer > 0
+    ? lerp(state.prevCameraFocus.x, state.cameraFocus.x, alpha)
+    : ballX;
+  const activeFocusY = state.slowMoTimer > 0
+    ? lerp(state.prevCameraFocus.y, state.cameraFocus.y, alpha)
+    : ballY;
+
+  const panFactor = clamp((modeZoom * interpCamZoom - 1) * 1.45, 0, 1);
+  const focusX = WORLD.CENTER_X + (activeFocusX - WORLD.CENTER_X) * panFactor;
+  const focusY = WORLD.CENTER_Y + (activeFocusY - WORLD.CENTER_Y) * panFactor;
+
+  ctx.save();
+  ctx.translate(cw / 2, ch / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-focusX, -focusY);
+
+  // 1. Single-Blit S.H. Ho Sports Hall Court
+  ctx.drawImage(courtCacheCanvas, 0, 0, WORLD.W, WORLD.H);
+
+  // 2. Reflex Rebound Catch Closing Timing Ring
+  if (state.ball && state.ball.state === 'REBOUND' && state.ball.predictedLanding) {
+    const land = state.ball.predictedLanding;
+    const valid = isInsideCourt(land.x, land.y) && getForbiddenZone(land.x, land.y) === -1;
+    const heightRatio = clamp(ballZ / 85, 0.15, 1.0);
+    const closingR = 14 + heightRatio * 34;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(land.x, land.y, closingR, 0, Math.PI * 2);
+    ctx.fillStyle = valid ? 'rgba(52, 211, 153, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+    ctx.fill();
+    ctx.lineWidth = heightRatio < 0.35 ? 3.5 : 2;
+    ctx.strokeStyle = heightRatio < 0.35 ? '#fbbf24' : (valid ? '#34d399' : '#f43f5e');
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(land.x, land.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = valid ? '#34d399' : '#f43f5e';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3. 2.5D Tchoukball Rebound Frames
+  for (let i = 0; i < 2; i++) {
+    const f = FRAMES[i];
+    const flex = Math.sin(f.bounceAnim * Math.PI * 3.5) * f.bounceAnim * 7;
+    const dir = f.normalX;
+    const topY = f.y - WORLD.FRAME_HALF_H;
+    const botY = f.y + WORLD.FRAME_HALF_H;
+    const depthX = -dir * WORLD.FRAME_DEPTH;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillRect(f.x - 10, topY + 6, 20, WORLD.FRAME_HALF_H * 2);
+
+    ctx.beginPath();
+    ctx.moveTo(f.x, topY);
+    ctx.lineTo(f.x + depthX, topY + 6);
+    ctx.lineTo(f.x + depthX, botY - 6);
+    ctx.lineTo(f.x, botY);
+    ctx.closePath();
+    ctx.fillStyle = f.bounceAnim > 0.08 ? '#fbbf24' : '#002244';
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.2;
+    for (let gy = topY + 8; gy < botY; gy += 8) {
+      ctx.beginPath();
+      ctx.moveTo(f.x, gy);
+      ctx.lineTo(f.x + depthX, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = f.bounceAnim > 0.08 ? '#fde047' : '#fbbf24';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(f.x, topY);
+    ctx.quadraticCurveTo(f.x + dir * flex, f.hitY, f.x, botY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(f.x, topY);
+    ctx.lineTo(f.x + depthX, topY + 6);
+    ctx.lineTo(f.x + depthX, botY - 6);
+    ctx.lineTo(f.x, botY);
+    ctx.stroke();
+
+    if (state.lastFrameShot === f.id && state.frameStreak >= 2) {
+      ctx.fillStyle = state.frameStreak >= 3 ? '#f43f5e' : '#fbbf24';
+      ctx.font = 'bold 11px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.frameStreak >= 3 ? 'LOCKED (3/3)' : '2/3 SHOTS', f.x - dir * 24, topY - 8);
+    }
+    ctx.restore();
+  }
+
+  // 4. Live Attack Angle Indicator (0° Baseline & 120° Reverse) + Gold Sweet-Spot Arc
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1 && state.ball && state.ball.holder === p1) {
+    const tf = findBestTargetFrame(p1);
+    const deg = getAttackAngleDeg(p1, tf);
+    const px = lerp(p1.prevX, p1.x, alpha);
+    const py = lerp(p1.prevY, p1.y, alpha);
+    const pz = lerp(p1.prevZ, p1.z, alpha);
+
+    // Floating Attack Angle Telemetry Pill beside Shooter
+    ctx.save();
+    let badgeText = `${deg}°`;
+    let badgeCol = '#fde047';
+    if (deg <= 18) {
+      badgeText = `${deg}° ZERO-DEG`;
+      badgeCol = '#22d3ee';
+    } else if (deg >= 105 && deg <= 135) {
+      badgeText = pz > 10 ? `${deg}° REVERSE READY!` : `${deg}° (JUMP FOR REV)`;
+      badgeCol = '#c084fc';
+    }
+    ctx.font = 'bold 11px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#030b1a';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(badgeText, px, py - pz - p1.radius - 26);
+    ctx.fillStyle = badgeCol;
+    ctx.fillText(badgeText, px, py - pz - p1.radius - 26);
+    ctx.restore();
+
+    if (touchInput.passLockedMate && state.passesUsed < 3) {
+      const tm = touchInput.passLockedMate;
+      const tmX = lerp(tm.prevX, tm.x, alpha);
+      const tmY = lerp(tm.prevY, tm.y, alpha);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(tmX, tmY, tm.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (touchInput.aimLockedFrame) {
+      ctx.save();
+      ctx.strokeStyle = p1.isCharging ? '#fbbf24' : 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = p1.isCharging ? 4 : 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(tf.x, tf.y, 48, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    if (p.isHuman && p.isCharging && state.ball && state.ball.holder === p) {
+      const px = lerp(p.prevX, p.x, alpha);
+      const py = lerp(p.prevY, p.y, alpha);
+      const pz = lerp(p.prevZ, p.z, alpha);
+      const pf = lerpAngle(p.prevFacing, p.facing, alpha);
+
+      const aimLen = 135 + p.jumpCharge * 150;
+      const ex = px + Math.cos(pf) * aimLen;
+      const ey = py + Math.sin(pf) * aimLen;
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(px, py, ex, ey);
+      grad.addColorStop(0, 'rgba(251, 191, 36, 0.95)');
+      grad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(px, py - pz);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Gold Sweet-Spot Timing Arc (0.68 to 0.88)
+      ctx.setLineDash([]);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.95)';
+      ctx.beginPath();
+      ctx.arc(px, py, p.radius + 12, -Math.PI / 2 + Math.PI * 2 * 0.68, -Math.PI / 2 + Math.PI * 2 * 0.88);
+      ctx.stroke();
+
+      // Current Charge Needle
+      ctx.lineWidth = 3.5;
+      const inSweet = p.jumpCharge >= 0.68 && p.jumpCharge <= 0.88;
+      ctx.strokeStyle = inSweet ? '#34d399' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px, py, p.radius + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.jumpCharge);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 5. Ball Motion Trail Ribbon
+  for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
+    const node = ballTrail[i];
+    if (node.active && node.alpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = node.alpha * 0.5;
+      ctx.fillStyle = node.color;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y - node.z, 6.5 * node.alpha, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 6. Depth-Sorted HKUST Athletes & Ball
+  const sortedPlayers = [...state.players].sort((a, b) => a.y - b.y);
+  let ballDrawn = false;
+
+  for (let i = 0; i < sortedPlayers.length; i++) {
+    const p = sortedPlayers[i];
+    if (!ballDrawn && state.ball && ballY < p.y) {
+      drawBall(ballX, ballY, ballZ);
+      ballDrawn = true;
+    }
+    drawArticulatedPlayer(p, alpha);
+  }
+  if (!ballDrawn && state.ball) {
+    drawBall(ballX, ballY, ballZ);
+  }
+
+  // 7. Pooled Particles
+  for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+    const pt = particlePool[i];
+    if (pt.active) {
+      ctx.save();
+      ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 8. Pooled Floating Callouts
+  for (let i = 0; i < FLOAT_TEXT_POOL_SIZE; i++) {
+    const ft = floatTextPool[i];
+    if (ft.active) {
+      ctx.save();
+      ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
+      ctx.font = 'bold 14px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#030b1a';
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawArticulatedPlayer(p, alpha) {
+  const px = lerp(p.prevX, p.x, alpha);
+  const py = lerp(p.prevY, p.y, alpha);
+  const pz = lerp(p.prevZ, p.z, alpha);
+  const pf = lerpAngle(p.prevFacing, p.facing, alpha);
+
+  const jerseyColor = state.teamColors[p.team];
+  const accentColor = state.teamAccent[p.team];
+  const drawY = py - pz;
+  const isDiving = p.diveTimer > 0;
+
+  ctx.save();
+  const shadowScale = clamp(1 - pz / 130, 0.55, 1);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(px, py + 8, p.radius * 1.1 * shadowScale, p.radius * 0.58 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Controlled Player Gold Halo
+  if (p.isHuman && state.running) {
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 6, p.radius + 7, (p.radius + 7) * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Official 3-Second Hold Shot-Clock Ring
+  if (state.ball && state.ball.holder === p && p.holdTimer > 0.08) {
+    const ratio = clamp(p.holdTimer / 3.0, 0, 1);
+    ctx.strokeStyle = ratio > 0.72 ? '#f43f5e' : '#34d399';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(px, drawY, p.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - ratio));
+    ctx.stroke();
+  }
+
+  // Dynamic Stride Sneakers
+  const strideOffset = Math.sin(p.stridePhase) * 6;
+  const perpX = -Math.sin(pf);
+  const perpY = Math.cos(pf);
+  const dirX = Math.cos(pf);
+  const dirY = Math.sin(pf);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#090e1a';
+  ctx.lineWidth = 1.5;
+
+  for (let side of [-1, 1]) {
+    const footAdvance = side * strideOffset;
+    const fx = px + perpX * (side * 6) + dirX * footAdvance;
+    const fy = drawY + 6 + perpY * (side * 6) + dirY * footAdvance;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Athletic Shoulders & Torso
+  ctx.save();
+  ctx.translate(px, drawY);
+  ctx.rotate(pf);
+
+  if (isDiving) ctx.scale(1.25, 0.85);
+
+  ctx.fillStyle = '#fed7aa';
+  ctx.strokeStyle = '#090e1a';
+  ctx.lineWidth = 1.6;
+  const armReach = (state.ball && state.ball.holder === p) ? 12 : (isDiving ? 16 : 9);
+  ctx.beginPath();
+  ctx.arc(armReach, -10, 4.2, 0, Math.PI * 2);
+  ctx.arc(armReach, 10, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // HKUST Jersey Torso
+  ctx.fillStyle = jerseyColor;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, p.radius * 0.92, p.radius * 1.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = accentColor;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Jersey Number
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px "Oswald", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(3, 11, 26, 0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeText(p.number, px, drawY + 0.5);
+  ctx.fillText(p.number, px, drawY + 0.5);
+
+  // HKUST Member Nameplate & Step Counter
+  if (state.running) {
+    ctx.font = 'bold 10px "Chakra Petch", sans-serif';
+    ctx.fillStyle = p.isHuman ? '#fbbf24' : '#e2e8f0';
+    ctx.strokeStyle = 'rgba(3, 11, 26, 0.85)';
+    ctx.lineWidth = 2.5;
+    const tag = (state.ball && state.ball.holder === p) ? `${p.roster.name} [${p.stepsTaken}/3]` : p.roster.name;
+    ctx.strokeText(tag, px, drawY - p.radius - 11);
+    ctx.fillText(tag, px, drawY - p.radius - 11);
+  }
+
+  ctx.restore();
+}
+
+function drawBall(bx, by, bz) {
+  const drawY = by - bz;
+  const shadowScale = clamp(1 - bz / 160, 0.45, 1);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(bx, by + 4, 9 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const scale = 1 + bz * 0.0034;
+  ctx.translate(bx, drawY);
+  ctx.scale(scale, scale);
+  if (state.ball) ctx.rotate(state.ball.spin);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.8, -0.5, 1.4);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#003366';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.5, 2.2, 3.8);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#090e1a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// ----------------------------------------------------------------------------
+// 15. DECOUPLED 120HZ FIXED-TIMESTEP MAIN LOOP
+// ----------------------------------------------------------------------------
+const FIXED_DT = 1 / 120;
+let lastFrameTime = 0;
+let accumulator = 0;
+
+function gameLoop(timestamp) {
+  if (!lastFrameTime) lastFrameTime = timestamp;
+  const rawDt = (timestamp - lastFrameTime) / 1000;
+  lastFrameTime = timestamp;
+  const clampedDt = Math.min(rawDt, 0.05);
+
+  const isAttractMode = !state.running && !state.gameOver;
+
+  if ((state.running && !state.paused && !state.gameOver) || isAttractMode) {
+    accumulator += clampedDt;
+    let subSteps = 0;
+    while (accumulator >= FIXED_DT && subSteps < 8) {
+      stepPhysics(FIXED_DT, isAttractMode);
+      accumulator -= FIXED_DT;
+      subSteps++;
+    }
+  } else {
+    accumulator = 0;
+  }
+
+  const alpha = clamp(accumulator / FIXED_DT, 0, 1);
+  render(alpha);
+  requestAnimationFrame(gameLoop);
+}
+
+// ----------------------------------------------------------------------------
+// 16. KEYBOARD, MOUSE & DUAL-THUMB TOUCH CONTROLS
+// ----------------------------------------------------------------------------
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (!state.running || state.paused || state.gameOver) return;
+
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1) {
+    if (e.code === 'KeyK' || e.code === 'KeyE') {
+      if (state.ball && state.ball.holder === p1) {
+        performPass(p1);
+      } else if (state.possession === 0 && state.ball && state.ball.state === 'HELD') {
+        const mates = state.players.filter(p => p.team === 0);
+        mates.sort((a, b) => dist(a.x, a.y, state.ball.x, state.ball.y) - dist(b.x, b.y, state.ball.x, state.ball.y));
+        if (mates[0]) switchHumanControlTo(mates[0], 1);
+      }
+    }
+
+    if (e.code === 'KeyJ') {
+      if (state.ball && state.ball.holder === p1) {
+        const bestF = findBestTargetFrame(p1);
+        p1.facing = Math.atan2(bestF.y - p1.y, bestF.x - p1.x);
+        startJumpOrCharge(p1);
+      }
+    }
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.ball && state.ball.holder === p1) {
+        startJumpOrCharge(p1);
+      } else {
+        triggerDefensiveDive(p1);
+      }
+    }
+
+    if (e.code === 'KeyL' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (state.ball && state.ball.state === 'REBOUND') {
+        triggerDefensiveDive(p1);
+      } else {
+        const team0 = state.players.filter(p => p.team === 0);
+        const targetPt = (state.ball && state.ball.predictedLanding) ? state.ball.predictedLanding : (state.ball || { x: WORLD.CENTER_X, y: WORLD.CENTER_Y });
+        team0.sort((a, b) => dist(a.x, a.y, targetPt.x, targetPt.y) - dist(b.x, b.y, targetPt.x, targetPt.y));
+        const idx = team0.findIndex(p => p.humanIndex === 1);
+        const nextP = team0[(idx + 1) % team0.length];
+        if (nextP) switchHumanControlTo(nextP, 1);
+      }
+    }
+  }
+
+  if (state.mode === '2p') {
+    const p2 = state.players.find(p => p.humanIndex === 2);
+    if (p2) {
+      if (e.code === 'Slash' || e.code === 'Period') {
+        if (state.ball && state.ball.holder === p2) performPass(p2);
+      }
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        if (state.ball && state.ball.holder === p2) startJumpOrCharge(p2);
+        else triggerDefensiveDive(p2);
+      }
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (!state.running || state.paused || state.gameOver) return;
+
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1 && (e.code === 'Space' || e.code === 'KeyJ')) {
+    if (state.ball && state.ball.holder === p1 && p1.isCharging) {
+      releaseShot(p1);
+    }
+  }
+
+  if (state.mode === '2p') {
+    const p2 = state.players.find(p => p.humanIndex === 2);
+    if (p2 && e.code === 'Enter') {
+      if (state.ball && state.ball.holder === p2 && p2.isCharging) {
+        releaseShot(p2);
+      }
+    }
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const pt = screenToWorld(e.clientX, e.clientY);
+  mouse.worldX = pt.x;
+  mouse.worldY = pt.y;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!state.running || state.paused || state.gameOver) return;
+  const pt = screenToWorld(e.clientX, e.clientY);
+  mouse.worldX = pt.x;
+  mouse.worldY = pt.y;
+
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (!p1) return;
+
+  if (e.button === 0) {
+    if (state.ball && state.ball.holder === p1) {
+      p1.facing = Math.atan2(pt.y - p1.y, pt.x - p1.x);
+      startJumpOrCharge(p1);
+    } else {
+      const clickedMate = state.players.find(m => m.team === 0 && dist(m.x, m.y, pt.x, pt.y) < 38);
+      if (clickedMate) {
+        switchHumanControlTo(clickedMate, 1);
+      } else {
+        p1.facing = Math.atan2(pt.y - p1.y, pt.x - p1.x);
+        triggerDefensiveDive(p1);
+      }
+    }
+  } else if (e.button === 2) {
+    if (state.ball && state.ball.holder === p1) {
+      const clickedMate = state.players.find(m => m.team === 0 && m !== p1 && dist(m.x, m.y, pt.x, pt.y) < 48);
+      performPass(p1, clickedMate || null);
+    }
+  }
+});
+
+canvas.addEventListener('mouseup', (e) => {
+  if (e.button !== 0) return;
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1 && p1.isCharging && state.ball && state.ball.holder === p1) {
+    releaseShot(p1);
+  }
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Dual-Thumb Mobile Touch Controls
+const leftTouchArea = document.getElementById('leftTouchArea');
+const joyBase = document.getElementById('floatingJoyBase');
+const joyKnob = document.getElementById('floatingJoyKnob');
+
+function showTouchControls(visible) {
+  state.touchUIVisible = visible;
+  const el = document.getElementById('mobileControls');
+  const toggleBtn = document.getElementById('btnToggleTouchUI');
+  if (visible) {
+    el.classList.remove('hidden');
+    toggleBtn.classList.add('border-emerald-400', 'bg-emerald-500/20');
+  } else {
+    el.classList.add('hidden');
+    toggleBtn.classList.remove('border-emerald-400', 'bg-emerald-500/20');
+  }
+}
+
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+showTouchControls(isTouchDevice);
+
+document.getElementById('btnToggleTouchUI').addEventListener('click', () => {
+  showTouchControls(!state.touchUIVisible);
+});
+
+document.getElementById('btnToggleCam').addEventListener('click', () => {
+  const order = ['auto', 'action', 'full'];
+  const labels = { auto: 'Auto', action: 'Zoom', full: 'Full' };
+  const next = order[(order.indexOf(state.cameraMode) + 1) % order.length];
+  state.cameraMode = next;
+  document.getElementById('camLabel').textContent = labels[next];
+  showCallout(`CAMERA: ${labels[next].toUpperCase()} VIEW`, 'info');
+});
+
+leftTouchArea.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (touchInput.touchId !== null) return;
+  const t = e.changedTouches[0];
+  touchInput.touchId = t.identifier;
+  touchInput.active = true;
+  touchInput.originX = t.clientX;
+  touchInput.originY = t.clientY;
+  touchInput.dx = 0;
+  touchInput.dy = 0;
+
+  const rect = leftTouchArea.getBoundingClientRect();
+  const localX = clamp(t.clientX - rect.left - 56, 8, rect.width - 120);
+  const localY = clamp(t.clientY - rect.top - 56, 8, rect.height - 120);
+  joyBase.style.left = `${localX}px`;
+  joyBase.style.top = `${localY}px`;
+  joyBase.style.bottom = 'auto';
+  joyBase.classList.add('border-amber-400', 'bg-slate-900/65');
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}, { passive: false });
+
+leftTouchArea.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === touchInput.touchId) {
+      const maxR = 46;
+      let dx = t.clientX - touchInput.originX;
+      let dy = t.clientY - touchInput.originY;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) {
+        dx = (dx / d) * maxR;
+        dy = (dy / d) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      touchInput.dx = dx / maxR;
+      touchInput.dy = dy / maxR;
+    }
+  }
+}, { passive: false });
+
+function endLeftJoystick(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === touchInput.touchId) {
+      touchInput.touchId = null;
+      touchInput.active = false;
+      touchInput.dx = 0;
+      touchInput.dy = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+      joyBase.classList.remove('border-amber-400', 'bg-slate-900/65');
+      joyBase.style.top = 'auto';
+      joyBase.style.left = '1.75rem';
+      joyBase.style.bottom = '1.75rem';
+    }
+  }
+}
+leftTouchArea.addEventListener('touchend', endLeftJoystick);
+leftTouchArea.addEventListener('touchcancel', endLeftJoystick);
+
+const btnTouchPass = document.getElementById('btnTouchPass');
+btnTouchPass.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  btnTouchPass.classList.add('pressed');
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1 && state.ball && state.ball.holder === p1) performPass(p1);
+}, { passive: false });
+btnTouchPass.addEventListener('touchend', () => btnTouchPass.classList.remove('pressed'));
+
+const btnTouchJump = document.getElementById('btnTouchJump');
+btnTouchJump.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  btnTouchJump.classList.add('pressed');
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1) triggerPureJump(p1);
+}, { passive: false });
+btnTouchJump.addEventListener('touchend', () => btnTouchJump.classList.remove('pressed'));
+
+const btnTouchShoot = document.getElementById('btnTouchShoot');
+btnTouchShoot.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  btnTouchShoot.classList.add('pressed');
+  const t = e.changedTouches[0];
+  touchInput.shootTouchId = t.identifier;
+  touchInput.shootStartX = t.clientX;
+  touchInput.shootStartY = t.clientY;
+  touchInput.shootStartTime = performance.now();
+
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1 && state.ball && state.ball.holder === p1) {
+    const bestFrame = findBestTargetFrame(p1);
+    p1.facing = Math.atan2(bestFrame.y - p1.y, bestFrame.x - p1.x);
+    startJumpOrCharge(p1);
+  }
+}, { passive: false });
+
+btnTouchShoot.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === touchInput.shootTouchId) {
+      const dx = t.clientX - touchInput.shootStartX;
+      const dy = t.clientY - touchInput.shootStartY;
+      const p1 = state.players.find(p => p.humanIndex === 1);
+      if (p1 && p1.isCharging && Math.hypot(dx, dy) > 14) {
+        if (Math.abs(dx) > 26) {
+          const targetF = dx < 0 ? FRAMES[0] : FRAMES[1];
+          p1.facing = Math.atan2(targetF.y + clamp(dy * 0.6, -24, 24) - p1.y, targetF.x - p1.x);
+        } else {
+          const targetF = findBestTargetFrame(p1);
+          p1.facing = Math.atan2(targetF.y + clamp(dy * 0.7, -24, 24) - p1.y, targetF.x - p1.x);
+        }
+      }
+    }
+  }
+}, { passive: false });
+
+function finishTouchShoot(e) {
+  btnTouchShoot.classList.remove('pressed');
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === touchInput.shootTouchId) {
+      const elapsed = performance.now() - touchInput.shootStartTime;
+      touchInput.shootTouchId = null;
+      const p1 = state.players.find(p => p.humanIndex === 1);
+      if (p1 && p1.isCharging && state.ball && state.ball.holder === p1) {
+        releaseShot(p1, elapsed < 190);
+      }
+    }
+  }
+}
+btnTouchShoot.addEventListener('touchend', finishTouchShoot);
+btnTouchShoot.addEventListener('touchcancel', finishTouchShoot);
+
+const btnTouchDive = document.getElementById('btnTouchDive');
+btnTouchDive.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  btnTouchDive.classList.add('pressed');
+  const p1 = state.players.find(p => p.humanIndex === 1);
+  if (p1) triggerDefensiveDive(p1);
+}, { passive: false });
+btnTouchDive.addEventListener('touchend', () => btnTouchDive.classList.remove('pressed'));
+
+const btnTouchSwitch = document.getElementById('btnTouchSwitch');
+btnTouchSwitch.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  btnTouchSwitch.classList.add('pressed');
+  const team0 = state.players.filter(p => p.team === 0);
+  const targetPt = (state.ball && state.ball.predictedLanding) ? state.ball.predictedLanding : (state.ball || { x: WORLD.CENTER_X, y: WORLD.CENTER_Y });
+  team0.sort((a, b) => dist(a.x, a.y, targetPt.x, targetPt.y) - dist(b.x, b.y, targetPt.x, targetPt.y));
+
+  const currentIdx = team0.findIndex(p => p.humanIndex === 1);
+  const nextDefender = team0[(currentIdx + 1) % team0.length];
+  if (nextDefender) {
+    switchHumanControlTo(nextDefender, 1);
+    triggerHaptic(15);
+  }
+}, { passive: false });
+btnTouchSwitch.addEventListener('touchend', () => btnTouchSwitch.classList.remove('pressed'));
+
+// Modal & Filter Wiring
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.remove('selected-mode', 'border-amber-400', 'bg-amber-400/15', 'border-2');
+      b.classList.add('border-slate-700', 'border');
+    });
+    btn.classList.add('selected-mode', 'border-2', 'border-amber-400', 'bg-amber-400/15');
+    state.mode = btn.dataset.mode;
+  });
+});
+
+document.querySelectorAll('.pos-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pos-filter-btn').forEach(b => {
+      b.classList.remove('bg-amber-400', 'text-slate-950');
+      b.classList.add('bg-slate-800', 'text-slate-300');
+    });
+    btn.classList.remove('bg-slate-800', 'text-slate-300');
+    btn.classList.add('bg-amber-400', 'text-slate-950');
+    activePosFilter = btn.dataset.posfilter;
+    renderRosterTable();
+  });
+});
+
+function startNewMatch() {
+  sfx.init();
+  state.teamSize = parseInt(document.getElementById('optTeamSize').value, 10);
+  state.difficulty = document.getElementById('optDifficulty').value;
+  state.targetScore = parseInt(document.getElementById('optTargetScore').value, 10);
+  state.catchRule = document.getElementById('optCatchRule').value;
+
+  state.assists.autoJumpAtZone = document.getElementById('chkAutoJump').checked;
+  state.assists.autoSwitchDefender = document.getElementById('chkAutoSwitch').checked;
+  state.assists.haptics = document.getElementById('chkHaptics').checked;
+
+  state.scores = [0, 0];
+  state.passesUsed = 0;
+  state.lastFrameShot = -1;
+  state.frameStreak = 0;
+  state.overdrive = [25, 25];
+  state.gameOver = false;
+  state.paused = false;
+  state.running = true;
+  state.stats = { jumpShotsScored: 0, reboundCatches: 0, zeroDegShots: 0, reverse120Shots: 0 };
+
+  document.getElementById('mainModal').classList.add('hidden');
+  document.getElementById('victoryModal').classList.add('hidden');
+  document.getElementById('btnResumeMatch').classList.remove('hidden');
+
+  createPlayers();
+
+  if (state.mode === 'dojo') {
+    document.getElementById('dojoBanner').classList.remove('hidden');
+    setupDojoStep(0);
+  } else {
+    document.getElementById('dojoBanner').classList.add('hidden');
+    resetBallToTeam(0, 0);
+    sfx.playWhistle(false);
+    showCallout('KICKOFF AT S.H. HO SPORTS HALL!', 'info');
+  }
+  updateHUD(true);
+}
+
+document.getElementById('btnStartMatch').addEventListener('click', startNewMatch);
+document.getElementById('btnPlayAgain').addEventListener('click', startNewMatch);
+
+document.getElementById('btnBackToSetup').addEventListener('click', () => {
+  document.getElementById('victoryModal').classList.add('hidden');
+  document.getElementById('mainModal').classList.remove('hidden');
+});
+
+document.getElementById('btnPauseMenu').addEventListener('click', () => {
+  state.paused = true;
+  document.getElementById('mainModal').classList.remove('hidden');
+});
+
+document.getElementById('btnResumeMatch').addEventListener('click', () => {
+  if (!state.gameOver) {
+    state.paused = false;
+    document.getElementById('mainModal').classList.add('hidden');
+  }
+});
+
+document.getElementById('btnRulesModal').addEventListener('click', () => {
+  state.paused = true;
+  document.getElementById('rulesModal').classList.remove('hidden');
+});
+document.getElementById('btnOpenRulesFromMenu').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.remove('hidden');
+});
+document.getElementById('btnCloseRules').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.add('hidden');
+  if (state.running && document.getElementById('mainModal').classList.contains('hidden')) {
+    state.paused = false;
+  }
+});
+
+document.getElementById('btnToggleAudio').addEventListener('click', (e) => {
+  const on = sfx.toggle();
+  e.currentTarget.textContent = on ? '🔊' : '🔇';
+});
+
+document.getElementById('btnDojoNext').addEventListener('click', advanceDojoDrill);
+document.getElementById('btnDojoExit').addEventListener('click', () => {
+  state.paused = true;
+  state.running = false;
+  document.getElementById('dojoBanner').classList.add('hidden');
+  document.getElementById('mainModal').classList.remove('hidden');
+});
+
+// Boot Sequence
+window.onload = function () {
+  initHudCache();
+  renderRosterTable();
+  resizeCanvas();
+  createPlayers();
+  resetBallToTeam(0, 0);
+  updateHUD(true);
+  requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>

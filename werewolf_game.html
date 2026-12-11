@@ -1,1 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Werewolf Kill: Moonlit Village</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --night-bg: #070913;
+            --night-card: rgba(17, 23, 41, 0.85);
+            --day-bg: #1e1812;
+            --day-card: rgba(42, 32, 23, 0.88);
+            --accent-gold: #d4af37;
+            --accent-blood: #b91c1c;
+            --accent-moon: #93c5fd;
+        }
 
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--night-bg);
+            color: #e2e8f0;
+            transition: background 1.2s ease, color 0.8s ease;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .font-gothic {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Atmospheric Backgrounds */
+        body.phase-night {
+            background: radial-gradient(circle at 50% 15%, #17203d 0%, #090d1c 55%, #04060d 100%);
+        }
+
+        body.phase-day {
+            background: radial-gradient(circle at 50% 10%, #452715 0%, #24160e 55%, #120b07 100%);
+        }
+
+        /* Starfield / Ember Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 175, 55, 0.5);
+        }
+
+        /* Animations */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.25); }
+            50% { box-shadow: 0 0 28px rgba(212, 175, 55, 0.6); }
+        }
+        @keyframes pulseBlood {
+            0%, 100% { box-shadow: 0 0 15px rgba(220, 38, 38, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(220, 38, 38, 0.75); }
+        }
+        @keyframes floatBubble {
+            0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .glow-gold {
+            animation: pulseGlow 2.5s infinite;
+        }
+        .glow-blood {
+            animation: pulseBlood 2s infinite;
+        }
+        .speech-bubble {
+            animation: floatBubble 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Player Card Transitions */
+        .player-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            backdrop-filter: blur(8px);
+        }
+        .player-card:hover:not(.dead-player) {
+            transform: translateY(-4px);
+        }
+        .player-card.selectable {
+            cursor: pointer;
+            border-color: #d4af37 !important;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+        }
+        .player-card.selectable:hover {
+            transform: translateY(-6px) scale(1.02);
+            background-color: rgba(212, 175, 55, 0.15);
+        }
+        .player-card.selected-target {
+            border-color: #ef4444 !important;
+            background-color: rgba(220, 38, 38, 0.22) !important;
+            box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+        }
+        .dead-player {
+            filter: grayscale(85%) brightness(0.55);
+            opacity: 0.75;
+        }
+
+        /* Gothic Button */
+        .btn-gothic {
+            background: linear-gradient(135deg, #292018 0%, #1a1410 100%);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: #f3e5ab;
+            transition: all 0.2s ease;
+        }
+        .btn-gothic:hover:not(:disabled) {
+            border-color: #d4af37;
+            background: linear-gradient(135deg, #3d2f22 0%, #241b15 100%);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-gothic:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-blood {
+            background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);
+            border: 1px solid rgba(248, 113, 113, 0.5);
+            color: #fee2e2;
+            transition: all 0.2s ease;
+        }
+        .btn-blood:hover:not(:disabled) {
+            border-color: #f87171;
+            background: linear-gradient(135deg, #991b1b 0%, #5c0d0d 100%);
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+            transform: translateY(-1px);
+        }
+        .btn-blood:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="phase-night flex flex-col justify-between selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Atmospheric Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Top Header / Phase Banner -->
+    <header class="relative z-10 border-b border-slate-700/50 bg-slate-950/75 backdrop-blur-md px-4 py-3 shadow-xl">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="phase-icon-box" class="w-10 h-10 rounded-xl bg-indigo-950/90 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shadow-inner">
+                    <!-- Moon / Sun Icon injected via JS -->
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-gothic text-lg sm:text-xl font-bold tracking-wider text-amber-300">WEREWOLF KILL</h1>
+                        <span id="day-counter-badge" class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">Night 1</span>
+                    </div>
+                    <p id="phase-subtitle" class="text-xs sm:text-sm text-slate-400">Shadows gather over Ravenwood Village...</p>
+                </div>
+            </div>
+
+            <!-- Player Status Pill & Quick Toggles -->
+            <div id="hud-controls" class="hidden flex items-center gap-2 sm:gap-3">
+                <div id="my-role-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-amber-500/40 text-xs sm:text-sm">
+                    <span class="text-slate-400">Your Role:</span>
+                    <span id="my-role-name" class="font-bold text-amber-300">Villager</span>
+                </div>
+                <button onclick="toggleGraveyardModal()" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="View Roles & Graveyard">
+                    <span>📜</span>
+                    <span class="hidden sm:inline">Almanac & Graveyard</span>
+                </button>
+                <button onclick="resetToSetup()" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800/80 hover:bg-red-950/70 border border-slate-600/60 hover:border-red-500/50 text-xs font-medium text-slate-300 transition" title="New Game">
+                    <span>↻</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="relative z-10 flex-grow flex flex-col max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 gap-4">
+
+        <!-- ==================== 1. SETUP SCREEN ==================== -->
+        <section id="setup-screen" class="my-auto max-w-3xl w-full mx-auto bg-slate-900/85 backdrop-blur-xl border border-amber-500/30 rounded-2xl p-5 sm:p-7 shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-red-900/30 border border-amber-400/40 shadow-lg shrink-0">
+                        <svg class="w-7 h-7 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <path d="M12 2L15 8L21 6L18 13L21 20L12 17L3 20L6 13L3 6L9 8L12 2Z" stroke-linejoin="round"/>
+                            <circle cx="9" cy="12" r="1" fill="currentColor"/>
+                            <circle cx="15" cy="12" r="1" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-gothic text-xl sm:text-2xl font-bold text-amber-200 tracking-wide">Enter Ravenwood Village</h2>
+                        <p class="text-xs text-slate-400">12 Unique Roles • Lovers Faction • Custom Decks</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleGraveyardModal(true)" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-amber-500/30 text-xs font-semibold text-amber-200 flex items-center gap-1.5 self-start sm:self-auto transition">
+                    <span>📖</span>
+                    <span>Role Almanac (12 Roles)</span>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Row 1: Name & Player Count -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-5">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
+                        <input type="text" id="setup-name" value="Traveler" maxlength="14" placeholder="Enter your name..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-slate-100 text-sm transition">
+                    </div>
+
+                    <div class="sm:col-span-7">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Village Size</label>
+                        <div class="grid grid-cols-4 gap-2" id="size-selector">
+                            <button type="button" onclick="selectGameSize(6)" data-size="6" class="size-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-center transition">
+                                <div class="font-bold text-slate-200 text-xs sm:text-sm">6 Players</div>
+                            </button>
+                            <button type="button" onclick="selectGameSize(8)" data-size="8" class="size-btn py-2 px-2 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-center transition">
+                                <div class="font-bold text-amber-300 text-xs sm:text-sm">8 Players</div>
+                            </button>
+                            <button type="button" onclick="selectGameSize(10)" data-size="10" class="size-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-center transition">
+                                <div class="font-bold text-slate-200 text-xs sm:text-sm">10 Players</div>
+                            </button>
+                            <button type="button" onclick="selectGameSize(12)" data-size="12" class="size-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-center transition">
+                                <div class="font-bold text-slate-200 text-xs sm:text-sm">12 Players</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Preset Decks -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Preset Deck Scenario</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="preset-selector">
+                        <button type="button" onclick="selectPreset('CLASSIC')" data-preset="CLASSIC" class="preset-btn p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-left transition">
+                            <div class="font-bold text-amber-300 text-xs">🏛️ Classic Village</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5">Balanced deduction & core powers</div>
+                        </button>
+                        <button type="button" onclick="selectPreset('LOVERS')" data-preset="LOVERS" class="preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-left transition">
+                            <div class="font-bold text-slate-200 text-xs">💘 Chaos & Lovers</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Cupid, Tanner, Knight & Idiot</div>
+                        </button>
+                        <button type="button" onclick="selectPreset('WOLF_KING')" data-preset="WOLF_KING" class="preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-left transition">
+                            <div class="font-bold text-slate-200 text-xs">👑 Wolf King's Hunt</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Alpha Wolf, White Wolf & Guard</div>
+                        </button>
+                        <button type="button" onclick="selectPreset('CUSTOM')" data-preset="CUSTOM" class="preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-left transition">
+                            <div class="font-bold text-slate-200 text-xs">🛠️ Custom Deck</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Craft your exact role roster</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 3: Role Deck Pool Customizer -->
+                <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Active Role Deck</span>
+                        <span id="deck-count-status" class="text-xs font-bold text-emerald-400">8 / 8 Cards Selected</span>
+                    </div>
+                    <div id="custom-deck-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                        <!-- Dynamically rendered role counters -->
+                    </div>
+                </div>
+
+                <!-- Row 4: Preferred Role -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Your Preferred Role (From Active Deck)</label>
+                    <select id="setup-role" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-slate-100 text-sm">
+                        <!-- Dynamically populated from active deck -->
+                    </select>
+                </div>
+
+                <!-- Start Button -->
+                <div class="pt-1">
+                    <button id="btn-start-game" onclick="startGame()" class="w-full py-3.5 px-6 rounded-xl btn-gothic font-gothic font-bold text-base tracking-wider shadow-lg flex items-center justify-center gap-2 glow-gold">
+                        <span>🌙</span>
+                        <span>BEGIN THE NIGHT</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ACTIVE GAME BOARD ==================== -->
+        <section id="game-screen" class="hidden flex-grow flex flex-col lg:grid lg:grid-cols-12 gap-4">
+
+            <!-- Left / Center: Village Table & Action Controls (7 cols on lg) -->
+            <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+
+                <!-- Action / Prompt Banner -->
+                <div id="action-banner" class="rounded-2xl bg-slate-900/90 border border-amber-500/40 p-4 shadow-xl transition-all">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span id="action-tag" class="inline-block text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 mb-1">NIGHT PHASE</span>
+                            <h3 id="action-title" class="font-gothic text-lg font-bold text-white">Night Falls...</h3>
+                            <p id="action-desc" class="text-xs sm:text-sm text-slate-300 mt-0.5">Close your eyes while creatures of the night awaken.</p>
+                        </div>
+                        <div id="action-buttons" class="flex flex-wrap items-center gap-2 shrink-0">
+                            <!-- Contextual Action Buttons injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Human Day Discussion Quick-Action Bar -->
+                    <div id="day-speech-controls" class="hidden mt-3 pt-3 border-t border-slate-700/70">
+                        <div class="text-xs font-semibold text-amber-300/90 mb-2 flex items-center justify-between">
+                            <span>🗣️ Your Turn to Speak (Influence AI Suspicion):</span>
+                            <span id="speech-target-hint" class="text-slate-400 font-normal">Select a player card below to accuse/vouch/duel</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="humanSpeak('ACCUSE')" id="btn-speak-accuse" class="px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-500/40 text-xs font-medium text-red-200 transition">
+                                🫵 Accuse <span class="selected-player-label font-bold underline">Target</span>
+                            </button>
+                            <button onclick="humanSpeak('DEFEND')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition">
+                                🛡️ Defend Self
+                            </button>
+                            <button onclick="humanSpeak('CLAIM')" class="px-3 py-1.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-xs font-medium text-indigo-200 transition">
+                                🎭 Claim Role / Share Info
+                            </button>
+                            <button onclick="humanSpeak('VOUCH')" id="btn-speak-vouch" class="px-3 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-xs font-medium text-emerald-200 transition">
+                                🤝 Trust <span class="selected-player-label font-bold underline">Target</span>
+                            </button>
+                            <button id="btn-knight-duel" onclick="humanKnightDuel()" class="hidden px-3 py-1.5 rounded-lg bg-amber-900/90 hover:bg-amber-800 border border-amber-400/60 text-xs font-bold text-amber-200 transition shadow">
+                                ⚔️ Knight Duel <span class="selected-player-label font-bold underline">Target</span>
+                            </button>
+                            <button onclick="humanSpeak('PASS')" class="px-3 py-1.5 rounded-lg bg-slate-800/60 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-400 transition">
+                                🤫 Stay Quiet / Pass
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Players Grid (Circular / Table Feel) -->
+                <div id="players-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    <!-- Player Cards injected here -->
+                </div>
+
+                <!-- Role Ability Reference Strip -->
+                <div id="my-ability-card" class="mt-auto rounded-2xl bg-slate-900/75 border border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="my-role-icon" class="w-11 h-11 rounded-xl bg-slate-800 border border-amber-400/30 flex items-center justify-center shrink-0"></div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="my-card-role-title" class="font-gothic font-bold text-amber-300 text-sm">Villager</span>
+                                <span id="my-team-badge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30">Village Team</span>
+                                <span id="my-lover-badge" class="hidden text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-pink-950 text-pink-300 border border-pink-500/40">💘 Lover Linked</span>
+                            </div>
+                            <p id="my-role-desc" class="text-xs text-slate-300 mt-0.5">Find and eliminate all Werewolves during the day vote.</p>
+                        </div>
+                    </div>
+                    <div id="role-status-hud" class="flex items-center gap-2 shrink-0">
+                        <!-- Dynamic status badges for Witch potions, Knight duel, Idiot immunity, etc. -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Live Discussion & Event Log (5 cols on lg) -->
+            <div class="lg:col-span-5 xl:col-span-4 flex flex-col rounded-2xl bg-slate-950/85 border border-slate-700/70 shadow-2xl overflow-hidden h-[420px] lg:h-[620px]">
+                <div class="px-4 py-3 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <h3 class="font-gothic text-sm font-bold text-amber-200 tracking-wide">VILLAGE CHRONICLE & CHAT</h3>
+                    </div>
+                    <span id="alive-counter" class="text-xs text-slate-400 font-medium">8 Alive</span>
+                </div>
+
+                <!-- Scrollable Log Feed -->
+                <div id="chat-log" class="flex-grow overflow-y-auto p-3.5 space-y-2.5 text-xs sm:text-sm">
+                    <!-- Chat & System messages injected here -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== 3. GAME OVER SCREEN ==================== -->
+        <section id="gameover-screen" class="hidden my-auto max-w-3xl w-full mx-auto bg-slate-900/90 backdrop-blur-xl border border-amber-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div id="winner-icon" class="text-5xl mb-2">🏆</div>
+                <h2 id="winner-title" class="font-gothic text-3xl font-black text-amber-300 tracking-wider">VILLAGE VICTORY!</h2>
+                <p id="winner-subtitle" class="text-sm text-slate-300 mt-1">All Werewolves have been vanquished from Ravenwood.</p>
+            </div>
+
+            <!-- MVP Highlight -->
+            <div id="mvp-banner" class="mb-6 p-4 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/25 to-amber-500/15 border border-amber-400/40 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">👑</span>
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Match MVP</div>
+                        <div id="mvp-name" class="font-bold text-white text-base">Player Name</div>
+                    </div>
+                </div>
+                <div id="mvp-reason" class="text-xs text-amber-200/90 text-right max-w-xs">Crucial deductions and survival</div>
+            </div>
+
+            <!-- Full Role Reveal Table -->
+            <div class="mb-6">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Complete Cast & Secret Identities</h4>
+                <div id="reveal-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- Final player cards injected here -->
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button onclick="startGame()" class="px-6 py-3 rounded-xl btn-gothic font-gothic font-bold text-sm tracking-wider shadow-lg">
+                    ↻ PLAY AGAIN (SAME DECK)
+                </button>
+                <button onclick="resetToSetup()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm transition">
+                    ⚙️ CHANGE SETUP
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Role Claim Modal for Human Player -->
+    <div id="claim-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <h3 class="font-gothic text-lg font-bold text-amber-300 mb-1">Claim a Role to the Village</h3>
+            <p class="text-xs text-slate-400 mb-4">You can tell the truth or bluff to manipulate the AI players!</p>
+            <div class="space-y-2 mb-4" id="claim-options">
+                <!-- Dynamic claim buttons -->
+            </div>
+            <button onclick="closeClaimModal()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Graveyard & Role Almanac Modal -->
+    <div id="graveyard-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <h3 class="font-gothic text-lg font-bold text-amber-300">Role Almanac & Village Graveyard</h3>
+                <button onclick="toggleGraveyardModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <div id="graveyard-content" class="space-y-4 text-xs sm:text-sm">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Notification Toast (Replaces alert) -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+        <div id="toast-msg" class="px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md">
+            Notification
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. EXPANDED 12-ROLE DEFINITIONS, SVG ICONS & AI PERSONALITIES
+           ========================================================================== */
+        const ROLES = {
+            VILLAGER: {
+                id: 'VILLAGER',
+                name: 'Villager',
+                team: 'VILLAGE',
+                maxCount: 6,
+                color: 'text-slate-300',
+                badgeBg: 'bg-slate-800/90 border-slate-500/40 text-slate-200',
+                desc: 'No special night powers, but your voice and vote are the village’s sharpest weapons.',
+                svg: `<svg class="w-6 h-6 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L3 9v11h6v-6h6v6h6V9l-9-6z"/></svg>`
+            },
+            SEER: {
+                id: 'SEER',
+                name: 'Seer',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-indigo-400',
+                badgeBg: 'bg-indigo-950/90 border-indigo-500/40 text-indigo-300',
+                desc: 'Each night, peer into one player’s soul to learn if they are Good (Village) or Evil (Werewolf).',
+                svg: `<svg class="w-6 h-6 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41"/></svg>`
+            },
+            WITCH: {
+                id: 'WITCH',
+                name: 'Witch',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-emerald-400',
+                badgeBg: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-300',
+                desc: 'Possesses 1 Healing Potion (save tonight’s werewolf victim) and 1 Poison Potion (eliminate anyone; max 1 potion per night).',
+                svg: `<svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v5l-4.5 7.5A3 3 0 008.1 20h7.8a3 3 0 002.6-4.5L14 8V3"/><path d="M7.5 14h9"/></svg>`
+            },
+            HUNTER: {
+                id: 'HUNTER',
+                name: 'Hunter',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-amber-400',
+                badgeBg: 'bg-amber-950/90 border-amber-500/40 text-amber-300',
+                desc: 'If killed by Werewolves or voted out by day (unless poisoned by Witch), fire a parting shot to take one player down with you.',
+                svg: `<svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="2"/></svg>`
+            },
+            BODYGUARD: {
+                id: 'BODYGUARD',
+                name: 'Bodyguard',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-sky-400',
+                badgeBg: 'bg-sky-950/90 border-sky-500/40 text-sky-300',
+                desc: 'Guard one player each night against Werewolf attacks. Cannot guard the same player two nights in a row.',
+                svg: `<svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>`
+            },
+            IDIOT: {
+                id: 'IDIOT',
+                name: 'Idiot',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-orange-400',
+                badgeBg: 'bg-orange-950/90 border-orange-500/40 text-orange-300',
+                desc: 'If voted out by day, reveal your role and survive execution! You stay alive to speak, but permanently lose voting rights.',
+                svg: `<svg class="w-6 h-6 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17l3-9 5 4 5-4 3 9H4z"/><circle cx="7" cy="6" r="1.2" fill="currentColor"/><circle cx="12" cy="5" r="1.2" fill="currentColor"/><circle cx="17" cy="6" r="1.2" fill="currentColor"/><path d="M5 20h14"/></svg>`
+            },
+            KNIGHT: {
+                id: 'KNIGHT',
+                name: 'Knight',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-yellow-300',
+                badgeBg: 'bg-yellow-950/90 border-yellow-500/40 text-yellow-200',
+                desc: 'Once per game during Day Discussion, challenge a player to a Duel: if they are a Wolf, they die immediately & night falls; if not, you die in shame.',
+                svg: `<svg class="w-6 h-6 text-yellow-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 3.5L20.5 9.5L9.5 20.5H3.5V14.5L14.5 3.5Z"/><path d="M12 6l6 6"/><path d="M3 21l3-3"/></svg>`
+            },
+            CUPID: {
+                id: 'CUPID',
+                name: 'Cupid',
+                team: 'VILLAGE',
+                maxCount: 1,
+                color: 'text-pink-400',
+                badgeBg: 'bg-pink-950/90 border-pink-500/40 text-pink-300',
+                desc: 'On Night 1, link two players as Lovers. If one dies, the other dies of heartbreak. A Wolf + Villager couple forms a secret Third-Party faction!',
+                svg: `<svg class="w-6 h-6 text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10.5c0 5.5-7 10-7 10z"/><path d="M3 3l18 18"/><path d="M17 3h4v4"/></svg>`
+            },
+            WEREWOLF: {
+                id: 'WEREWOLF',
+                name: 'Werewolf',
+                team: 'WOLF',
+                maxCount: 4,
+                color: 'text-red-400',
+                badgeBg: 'bg-red-950/90 border-red-500/40 text-red-300',
+                desc: 'Hunt a villager each night with your pack. Blend in and deceive during the day.',
+                svg: `<svg class="w-6 h-6 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l4 5h8l4-5-1 9c0 4.5-3.5 8-7 8s-7-3.5-7-8L4 4z"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/><path d="M10 17l2 1.5 2-1.5"/></svg>`
+            },
+            ALPHA_WOLF: {
+                id: 'ALPHA_WOLF',
+                name: 'Alpha Wolf',
+                team: 'WOLF',
+                maxCount: 1,
+                color: 'text-rose-400',
+                badgeBg: 'bg-rose-950/90 border-rose-500/50 text-rose-300',
+                desc: 'Wolf King: Hunts with the pack, and when eliminated (except by Witch poison), drags one player down to the grave with you.',
+                svg: `<svg class="w-6 h-6 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l4 3 5-6 5 6 4-3-2 11H5L3 7z"/><path d="M8 14l4 2 4-2"/></svg>`
+            },
+            WHITE_WOLF: {
+                id: 'WHITE_WOLF',
+                name: 'White Wolf King',
+                team: 'WOLF',
+                maxCount: 1,
+                color: 'text-fuchsia-300',
+                badgeBg: 'bg-fuchsia-950/90 border-fuchsia-500/40 text-fuchsia-200',
+                desc: 'Hunts with the pack, and on even nights (Night 2, 4...) may devour a fellow Wolf or villager to seek a solo last-standing victory!',
+                svg: `<svg class="w-6 h-6 text-fuchsia-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3 5 6-1-2 7 2 7-9-3-9 3 2-7-2-7 6 1 3-5z"/><circle cx="12" cy="13" r="2.2"/></svg>`
+            },
+            TANNER: {
+                id: 'TANNER',
+                name: 'Tanner',
+                team: 'NEUTRAL',
+                maxCount: 1,
+                color: 'text-purple-400',
+                badgeBg: 'bg-purple-950/90 border-purple-500/40 text-purple-300',
+                desc: 'Neutral Jester: You despise your life. Trick the village into executing you during the Day Vote to win immediately!',
+                svg: `<svg class="w-6 h-6 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01"/><path d="M8 15c1.5 2 6.5 2 8 0"/><path d="M12 3v2"/></svg>`
+            }
+        };
+
+        const AI_PROFILES = [
+            { name: 'Elena', trait: 'Analytical', avatar: '👩🏻‍💼', desc: 'Tracks voting inconsistencies carefully.' },
+            { name: 'Marcus', trait: 'Aggressive', avatar: '🧔🏽', desc: 'Quick to pressure quiet players.' },
+            { name: 'Clara', trait: 'Cautious', avatar: '👩🏼‍🌾', desc: 'Avoids rash lynches without evidence.' },
+            { name: 'Victor', trait: 'Stoic', avatar: '👨🏾‍⚖️', desc: 'Speaks concisely and watches reactions.' },
+            { name: 'Lyra', trait: 'Intuitive', avatar: '🧕🏻', desc: 'Reads emotional tone and sudden shifts.' },
+            { name: 'Gideon', trait: 'Bold', avatar: '👴🏼', desc: 'Willing to lead votes and bait wolves.' },
+            { name: 'Soren', trait: 'Skeptical', avatar: '🧑🏻‍🎨', desc: 'Questions every role claim.' },
+            { name: 'Freya', trait: 'Empathetic', avatar: '👩🏻‍🦰', desc: 'Defends allies and builds trust.' },
+            { name: 'Damon', trait: 'Calculative', avatar: '🕵🏻‍♂️', desc: 'Counts probabilities and wolf numbers.' },
+            { name: 'Isolde', trait: 'Sharp', avatar: '👩🏽‍🔬', desc: 'Spots contradictions in alibis.' },
+            { name: 'rowan', trait: 'Observant', avatar: '🧑🏽‍🌾', desc: 'Watches who defends whom.' }
+        ];
+        // Capitalize Rowan properly
+        AI_PROFILES[10].name = 'Rowan';
+
+        const PRESET_DECKS = {
+            CLASSIC: {
+                6: { WEREWOLF: 2, SEER: 1, WITCH: 1, VILLAGER: 2 },
+                8: { WEREWOLF: 2, SEER: 1, WITCH: 1, HUNTER: 1, BODYGUARD: 1, VILLAGER: 2 },
+                10: { WEREWOLF: 3, SEER: 1, WITCH: 1, HUNTER: 1, BODYGUARD: 1, VILLAGER: 3 },
+                12: { WEREWOLF: 3, ALPHA_WOLF: 1, SEER: 1, WITCH: 1, HUNTER: 1, BODYGUARD: 1, VILLAGER: 4 }
+            },
+            LOVERS: {
+                6: { WEREWOLF: 2, CUPID: 1, SEER: 1, TANNER: 1, VILLAGER: 1 },
+                8: { WEREWOLF: 2, CUPID: 1, SEER: 1, WITCH: 1, KNIGHT: 1, TANNER: 1, VILLAGER: 1 },
+                10: { WEREWOLF: 2, ALPHA_WOLF: 1, CUPID: 1, SEER: 1, WITCH: 1, KNIGHT: 1, IDIOT: 1, TANNER: 1, VILLAGER: 1 },
+                12: { WEREWOLF: 2, ALPHA_WOLF: 1, CUPID: 1, SEER: 1, WITCH: 1, HUNTER: 1, KNIGHT: 1, IDIOT: 1, TANNER: 1, VILLAGER: 2 }
+            },
+            WOLF_KING: {
+                6: { ALPHA_WOLF: 1, WEREWOLF: 1, SEER: 1, BODYGUARD: 1, HUNTER: 1, VILLAGER: 1 },
+                8: { ALPHA_WOLF: 1, WHITE_WOLF: 1, SEER: 1, WITCH: 1, BODYGUARD: 1, HUNTER: 1, VILLAGER: 2 },
+                10: { ALPHA_WOLF: 1, WHITE_WOLF: 1, WEREWOLF: 1, SEER: 1, WITCH: 1, BODYGUARD: 1, KNIGHT: 1, IDIOT: 1, VILLAGER: 2 },
+                12: { ALPHA_WOLF: 1, WHITE_WOLF: 1, WEREWOLF: 2, SEER: 1, WITCH: 1, BODYGUARD: 1, HUNTER: 1, KNIGHT: 1, IDIOT: 1, VILLAGER: 2 }
+            }
+        };
+
+        function isWolfRole(role) {
+            return role === 'WEREWOLF' || role === 'ALPHA_WOLF' || role === 'WHITE_WOLF';
+        }
+
+        /* ==========================================================================
+           2. GAME STATE
+           ========================================================================== */
+        let gameState = {
+            size: 8,
+            preset: 'CLASSIC',
+            deckCounts: { WEREWOLF: 2, SEER: 1, WITCH: 1, HUNTER: 1, BODYGUARD: 1, VILLAGER: 2 },
+            humanName: 'Traveler',
+            preferredRole: 'RANDOM',
+            day: 1,
+            phase: 'SETUP',
+            players: [],
+            selectedTargetId: null,
+            selectedTargetsMulti: [], // Used for Cupid selecting 2 lovers
+            lovers: [], // [id1, id2]
+            loversAreCrossFaction: false,
+            lastGuardedId: null,
+            tonightGuardedId: null,
+            nightVictimId: null,
+            whiteWolfVictimId: null,
+            witchHealUsed: false,
+            witchPoisonUsed: false,
+            witchSavedTonight: false,
+            witchPoisonTargetId: null,
+            seerChecks: [],
+            claimedRoles: {},
+            votes: {},
+            pendingShooterId: null,
+            pendingShooterRole: null,
+            pendingNextPhase: null,
+            humanHasSpoken: false,
+            aiTimers: []
+        };
+
+        /* ==========================================================================
+           3. ATMOSPHERIC BACKGROUND PARTICLE SYSTEM (STARS / DAWN EMBERS)
+           ========================================================================== */
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function initParticles() {
+            particles = [];
+            const count = Math.min(75, Math.floor((canvas.width * canvas.height) / 18000));
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 1.8 + 0.4,
+                    alpha: Math.random() * 0.7 + 0.2,
+                    speedY: (Math.random() - 0.5) * 0.25,
+                    twinkle: Math.random() * 0.02 + 0.005
+                });
+            }
+        }
+        initParticles();
+
+        function animateBg() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const isDay = document.body.classList.contains('phase-day');
+            particles.forEach(p => {
+                p.alpha += p.twinkle;
+                if (p.alpha > 0.9 || p.alpha < 0.15) p.twinkle *= -1;
+                p.y += isDay ? -Math.abs(p.speedY) * 1.8 : p.speedY * 0.4;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = isDay
+                    ? `rgba(251, 191, 36, ${p.alpha * 0.65})`
+                    : `rgba(186, 230, 253, ${p.alpha})`;
+                ctx.fill();
+            });
+            requestAnimationFrame(animateBg);
+        }
+
+        window.onload = () => {
+            animateBg();
+            updateHeaderPhaseVisuals('NIGHT');
+            applyPresetToDeck('CLASSIC', 8);
+        };
+
+        /* ==========================================================================
+           4. SETUP, PRESET DECKS & CUSTOM DECK BUILDER
+           ========================================================================== */
+        function selectGameSize(size) {
+            gameState.size = size;
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                const btnSize = parseInt(btn.dataset.size, 10);
+                if (btnSize === size) {
+                    btn.className = 'size-btn py-2 px-2 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-center transition';
+                    btn.querySelector('div').className = 'font-bold text-amber-300 text-xs sm:text-sm';
+                } else {
+                    btn.className = 'size-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-center transition';
+                    btn.querySelector('div').className = 'font-bold text-slate-200 text-xs sm:text-sm';
+                }
+            });
+
+            if (gameState.preset !== 'CUSTOM') {
+                applyPresetToDeck(gameState.preset, size);
+            } else {
+                renderDeckCustomizer();
+            }
+        }
+
+        function selectPreset(preset) {
+            gameState.preset = preset;
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.dataset.preset === preset) {
+                    btn.className = 'preset-btn p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-left transition';
+                    btn.querySelector('div:first-child').className = 'font-bold text-amber-300 text-xs';
+                } else {
+                    btn.className = 'preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-left transition';
+                    btn.querySelector('div:first-child').className = 'font-bold text-slate-200 text-xs';
+                }
+            });
+
+            if (preset !== 'CUSTOM') {
+                applyPresetToDeck(preset, gameState.size);
+            } else {
+                renderDeckCustomizer();
+            }
+        }
+
+        function applyPresetToDeck(preset, size) {
+            const template = PRESET_DECKS[preset][size];
+            gameState.deckCounts = {};
+            Object.keys(ROLES).forEach(rKey => {
+                gameState.deckCounts[rKey] = template[rKey] || 0;
+            });
+            renderDeckCustomizer();
+        }
+
+        function adjustRoleCount(roleKey, delta) {
+            const cur = gameState.deckCounts[roleKey] || 0;
+            const max = ROLES[roleKey].maxCount;
+            const next = Math.max(0, Math.min(max, cur + delta));
+            if (next === cur) return;
+
+            gameState.deckCounts[roleKey] = next;
+            // Switch preset highlight to CUSTOM when manually tweaked
+            if (gameState.preset !== 'CUSTOM') {
+                gameState.preset = 'CUSTOM';
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    if (btn.dataset.preset === 'CUSTOM') {
+                        btn.className = 'preset-btn p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/10 text-left transition';
+                        btn.querySelector('div:first-child').className = 'font-bold text-amber-300 text-xs';
+                    } else {
+                        btn.className = 'preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400/60 text-left transition';
+                        btn.querySelector('div:first-child').className = 'font-bold text-slate-200 text-xs';
+                    }
+                });
+            }
+            renderDeckCustomizer();
+        }
+
+        function renderDeckCustomizer() {
+            const grid = document.getElementById('custom-deck-grid');
+            grid.innerHTML = '';
+
+            let totalCards = 0;
+            let wolfCards = 0;
+
+            Object.values(ROLES).forEach(r => {
+                const count = gameState.deckCounts[r.id] || 0;
+                totalCards += count;
+                if (r.team === 'WOLF') wolfCards += count;
+
+                const box = document.createElement('div');
+                box.className = `p-2 rounded-lg border ${count > 0 ? 'bg-slate-900 border-slate-700' : 'bg-slate-950/50 border-slate-800/60 opacity-60'} flex items-center justify-between gap-1.5`;
+                box.innerHTML = `
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <div class="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">${r.svg}</div>
+                        <span class="text-[11px] font-semibold ${count > 0 ? r.color : 'text-slate-400'} truncate">${r.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="adjustRoleCount('${r.id}', -1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">-</button>
+                        <span class="w-4 text-center text-xs font-bold text-white">${count}</span>
+                        <button type="button" onclick="adjustRoleCount('${r.id}', 1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">+</button>
+                    </div>
+                `;
+                grid.appendChild(box);
+            });
+
+            const statusEl = document.getElementById('deck-count-status');
+            const startBtn = document.getElementById('btn-start-game');
+
+            if (totalCards !== gameState.size) {
+                statusEl.textContent = `${totalCards} / ${gameState.size} Cards (Must match ${gameState.size})`;
+                statusEl.className = 'text-xs font-bold text-red-400';
+                startBtn.disabled = true;
+            } else if (wolfCards === 0 || wolfCards >= totalCards - 1) {
+                statusEl.textContent = `Need at least 1 Wolf & 2 Non-Wolves`;
+                statusEl.className = 'text-xs font-bold text-red-400';
+                startBtn.disabled = true;
+            } else {
+                statusEl.textContent = `${totalCards} / ${gameState.size} Cards Ready (${wolfCards} Wolves)`;
+                statusEl.className = 'text-xs font-bold text-emerald-400';
+                startBtn.disabled = false;
+            }
+
+            // Populate Preferred Role Dropdown with roles currently in the deck
+            const roleSelect = document.getElementById('setup-role');
+            const prevChoice = roleSelect.value;
+            roleSelect.innerHTML = `<option value="RANDOM">🎲 Random Fate (Recommended)</option>`;
+            Object.values(ROLES).forEach(r => {
+                if ((gameState.deckCounts[r.id] || 0) > 0) {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = `${r.name} (${r.team === 'WOLF' ? 'Werewolf Pack' : r.team === 'NEUTRAL' ? 'Neutral' : 'Village'})`;
+                    roleSelect.appendChild(opt);
+                }
+            });
+            if ([...roleSelect.options].some(o => o.value === prevChoice)) {
+                roleSelect.value = prevChoice;
+            }
+        }
+
+        function clearAllTimers() {
+            gameState.aiTimers.forEach(id => clearTimeout(id));
+            gameState.aiTimers = [];
+        }
+
+        function addTimer(fn, delay) {
+            const id = setTimeout(fn, delay);
+            gameState.aiTimers.push(id);
+            return id;
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const txt = document.getElementById('toast-msg');
+            txt.textContent = msg;
+            box.classList.remove('opacity-0');
+            box.classList.add('opacity-100');
+            clearTimeout(box._hideTimer);
+            box._hideTimer = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        function resetToSetup() {
+            clearAllTimers();
+            document.getElementById('setup-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('hud-controls').classList.add('hidden');
+            document.getElementById('day-counter-badge').classList.add('hidden');
+            updateHeaderPhaseVisuals('NIGHT');
+            document.getElementById('phase-subtitle').textContent = 'Shadows gather over Ravenwood Village...';
+        }
+
+        function startGame() {
+            clearAllTimers();
+            const rawName = document.getElementById('setup-name').value.trim();
+            gameState.humanName = rawName || 'Traveler';
+            gameState.preferredRole = document.getElementById('setup-role').value;
+            gameState.day = 1;
+            gameState.selectedTargetId = null;
+            gameState.selectedTargetsMulti = [];
+            gameState.lovers = [];
+            gameState.loversAreCrossFaction = false;
+            gameState.lastGuardedId = null;
+            gameState.tonightGuardedId = null;
+            gameState.nightVictimId = null;
+            gameState.whiteWolfVictimId = null;
+            gameState.witchHealUsed = false;
+            gameState.witchPoisonUsed = false;
+            gameState.witchSavedTonight = false;
+            gameState.witchPoisonTargetId = null;
+            gameState.seerChecks = [];
+            gameState.claimedRoles = {};
+            gameState.votes = {};
+            gameState.pendingShooterId = null;
+            gameState.pendingShooterRole = null;
+            gameState.humanHasSpoken = false;
+
+            // Build role pool from custom deckCounts
+            let rolePool = [];
+            Object.entries(gameState.deckCounts).forEach(([rKey, count]) => {
+                for (let i = 0; i < count; i++) {
+                    rolePool.push(rKey);
+                }
+            });
+
+            let humanRole = null;
+            if (gameState.preferredRole !== 'RANDOM' && rolePool.includes(gameState.preferredRole)) {
+                humanRole = gameState.preferredRole;
+                rolePool.splice(rolePool.indexOf(humanRole), 1);
+            }
+
+            // Shuffle remaining roles
+            for (let i = rolePool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rolePool[i], rolePool[j]] = [rolePool[j], rolePool[i]];
+            }
+
+            if (!humanRole) {
+                humanRole = rolePool.pop();
+            }
+
+            // Shuffle AI profiles
+            const shuffledAI = [...AI_PROFILES].sort(() => Math.random() - 0.5).slice(0, gameState.size - 1);
+
+            // Build player objects
+            gameState.players = [];
+            gameState.players.push({
+                id: 0,
+                name: gameState.humanName,
+                isHuman: true,
+                role: humanRole,
+                alive: true,
+                deathReason: null,
+                avatar: '🧑🏻',
+                trait: 'Human',
+                speech: '',
+                voteCount: 0,
+                canVote: true,
+                revealedIdiot: false,
+                duelUsed: false,
+                suspicion: {},
+                aiMemory: { checkedTargets: [], knownWolves: [], knownGoods: [] },
+                scoreContribution: 0
+            });
+
+            shuffledAI.forEach((profile, idx) => {
+                gameState.players.push({
+                    id: idx + 1,
+                    name: profile.name,
+                    isHuman: false,
+                    role: rolePool[idx],
+                    alive: true,
+                    deathReason: null,
+                    avatar: profile.avatar,
+                    trait: profile.trait,
+                    speech: '',
+                    voteCount: 0,
+                    canVote: true,
+                    revealedIdiot: false,
+                    duelUsed: false,
+                    suspicion: {},
+                    aiMemory: { checkedTargets: [], knownWolves: [], knownGoods: [] },
+                    scoreContribution: 0
+                });
+            });
+
+            // Initialize AI suspicion matrices
+            gameState.players.forEach(p => {
+                if (!p.isHuman) {
+                    gameState.players.forEach(other => {
+                        if (other.id !== p.id) {
+                            if (isWolfRole(p.role) && isWolfRole(other.role)) {
+                                // White Wolf keeps slight wariness toward packmates, normal wolves trust each other
+                                p.suspicion[other.id] = p.role === 'WHITE_WOLF' ? 20 : 5;
+                            } else {
+                                p.suspicion[other.id] = 32 + Math.floor(Math.random() * 14);
+                            }
+                        }
+                    });
+                }
+            });
+
+            // Switch UI
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('hud-controls').classList.remove('hidden');
+            document.getElementById('day-counter-badge').classList.remove('hidden');
+            document.getElementById('chat-log').innerHTML = '';
+
+            setupHumanRoleHUD();
+            logSystem(`Welcome to Ravenwood Village (${gameState.size} players). You have been dealt the role of <strong>${ROLES[humanRole].name}</strong>.`, 'amber');
+
+            if (isWolfRole(humanRole)) {
+                const pack = gameState.players
+                    .filter(p => isWolfRole(p.role) && !p.isHuman)
+                    .map(p => `${p.name} (${ROLES[p.role].name})`);
+                if (pack.length > 0) {
+                    logSystem(`🐺 Your fellow Werewolf packmate${pack.length > 1 ? 's' : ''}: <strong>${pack.join(', ')}</strong>.`, 'red');
+                }
+            }
+
+            startNightPhase();
+        }
+
+        function setupHumanRoleHUD() {
+            const me = getHuman();
+            const roleInfo = ROLES[me.role];
+            document.getElementById('my-role-name').textContent = roleInfo.name;
+            document.getElementById('my-role-name').className = `font-bold ${roleInfo.color}`;
+            document.getElementById('my-card-role-title').textContent = roleInfo.name;
+            document.getElementById('my-card-role-title').className = `font-gothic font-bold text-sm ${roleInfo.color}`;
+            document.getElementById('my-role-desc').textContent = roleInfo.desc;
+            document.getElementById('my-role-icon').innerHTML = roleInfo.svg;
+
+            const teamBadge = document.getElementById('my-team-badge');
+            if (gameState.lovers.includes(me.id) && gameState.loversAreCrossFaction) {
+                teamBadge.textContent = '💘 Lovers Faction';
+                teamBadge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-pink-950 text-pink-300 border border-pink-500/40';
+            } else if (roleInfo.team === 'WOLF') {
+                teamBadge.textContent = 'Werewolf Pack';
+                teamBadge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-500/40';
+            } else if (roleInfo.team === 'NEUTRAL') {
+                teamBadge.textContent = 'Neutral Solo';
+                teamBadge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-500/40';
+            } else {
+                teamBadge.textContent = 'Village Team';
+                teamBadge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30';
+            }
+
+            const loverBadge = document.getElementById('my-lover-badge');
+            if (gameState.lovers.includes(me.id)) {
+                const partnerId = gameState.lovers.find(id => id !== me.id);
+                const partner = getPlayer(partnerId);
+                loverBadge.textContent = `💘 Bound to ${partner.name}`;
+                loverBadge.classList.remove('hidden');
+            } else {
+                loverBadge.classList.add('hidden');
+            }
+
+            updateRoleStatusHUD();
+        }
+
+        function updateRoleStatusHUD() {
+            const me = getHuman();
+            const hud = document.getElementById('role-status-hud');
+            hud.innerHTML = '';
+
+            if (me.role === 'WITCH') {
+                hud.innerHTML = `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-1 ${gameState.witchHealUsed ? 'opacity-40' : ''}">
+                        <span>🧪</span><span>Heal: ${gameState.witchHealUsed ? '0' : '1'}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-xl bg-purple-950/80 border border-purple-500/40 text-xs text-purple-200 flex items-center gap-1 ${gameState.witchPoisonUsed ? 'opacity-40' : ''}">
+                        <span>☠️</span><span>Poison: ${gameState.witchPoisonUsed ? '0' : '1'}</span>
+                    </div>
+                `;
+            } else if (me.role === 'BODYGUARD' && gameState.lastGuardedId !== null) {
+                const lastP = getPlayer(gameState.lastGuardedId);
+                hud.innerHTML = `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-sky-950/80 border border-sky-500/40 text-xs text-sky-200">
+                        🛡️ Last Guarded: <strong>${lastP.name}</strong>
+                    </div>
+                `;
+            } else if (me.role === 'KNIGHT') {
+                hud.innerHTML = `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-yellow-950/80 border border-yellow-500/40 text-xs text-yellow-200 ${me.duelUsed ? 'opacity-40' : ''}">
+                        ⚔️ Duel: ${me.duelUsed ? 'Used' : 'Available'}
+                    </div>
+                `;
+            } else if (me.role === 'IDIOT' && me.revealedIdiot) {
+                hud.innerHTML = `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-orange-950/80 border border-orange-500/40 text-xs text-orange-200">
+                        🃏 Survived Vote (No Vote Power)
+                    </div>
+                `;
+            }
+        }
+
+        /* ==========================================================================
+           5. HELPER FUNCTIONS & UI RENDERING
+           ========================================================================== */
+        function getHuman() {
+            return gameState.players[0];
+        }
+
+        function getAlivePlayers() {
+            return gameState.players.filter(p => p.alive);
+        }
+
+        function getPlayer(id) {
+            return gameState.players.find(p => p.id === id);
+        }
+
+        function getLoverPartner(id) {
+            if (!gameState.lovers.includes(id)) return null;
+            const partnerId = gameState.lovers.find(lid => lid !== id);
+            return getPlayer(partnerId);
+        }
+
+        function updateHeaderPhaseVisuals(mode) {
+            const body = document.body;
+            const iconBox = document.getElementById('phase-icon-box');
+            const badge = document.getElementById('day-counter-badge');
+
+            if (mode === 'NIGHT') {
+                body.classList.remove('phase-day');
+                body.classList.add('phase-night');
+                iconBox.className = 'w-10 h-10 rounded-xl bg-indigo-950/90 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shadow-inner';
+                iconBox.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>`;
+                badge.textContent = `Night ${gameState.day}`;
+            } else {
+                body.classList.remove('phase-night');
+                body.classList.add('phase-day');
+                iconBox.className = 'w-10 h-10 rounded-xl bg-amber-950/90 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-inner';
+                iconBox.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>`;
+                badge.textContent = `Day ${gameState.day}`;
+            }
+        }
+
+        function logSystem(text, tone = 'slate') {
+            const log = document.getElementById('chat-log');
+            const colors = {
+                slate: 'bg-slate-900/90 border-slate-700/70 text-slate-300',
+                amber: 'bg-amber-950/60 border-amber-500/40 text-amber-200',
+                red: 'bg-red-950/65 border-red-500/40 text-red-200',
+                indigo: 'bg-indigo-950/65 border-indigo-500/40 text-indigo-200',
+                emerald: 'bg-emerald-950/65 border-emerald-500/40 text-emerald-200',
+                pink: 'bg-pink-950/65 border-pink-500/40 text-pink-200'
+            };
+            const div = document.createElement('div');
+            div.className = `px-3 py-2 rounded-xl border text-xs leading-relaxed ${colors[tone] || colors.slate}`;
+            div.innerHTML = text;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function logPlayerSpeech(player, text) {
+            player.speech = text;
+            renderPlayers();
+
+            const log = document.getElementById('chat-log');
+            const div = document.createElement('div');
+            div.className = `p-2.5 rounded-xl bg-slate-900/95 border ${player.isHuman ? 'border-amber-500/40' : 'border-slate-800'} flex items-start gap-2.5`;
+            div.innerHTML = `
+                <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-sm shrink-0 mt-0.5">${player.avatar}</div>
+                <div class="flex-grow min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-xs ${player.isHuman ? 'text-amber-300' : 'text-slate-200'}">${player.name} ${player.isHuman ? '(You)' : ''}</span>
+                        ${gameState.claimedRoles[player.id] ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/30">Claims ${ROLES[gameState.claimedRoles[player.id].role].name}</span>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5 leading-snug">${text}</p>
+                </div>
+            `;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function renderPlayers() {
+            const grid = document.getElementById('players-grid');
+            const me = getHuman();
+            const aliveCount = getAlivePlayers().length;
+            document.getElementById('alive-counter').textContent = `${aliveCount} / ${gameState.size} Alive`;
+
+            const selectableIds = getSelectablePlayerIds();
+
+            grid.innerHTML = '';
+            gameState.players.forEach(p => {
+                const isSelectable = selectableIds.includes(p.id);
+                const isSelected = (gameState.phase === 'NIGHT_CUPID')
+                    ? gameState.selectedTargetsMulti.includes(p.id)
+                    : gameState.selectedTargetId === p.id;
+
+                // Determine if role is visible to human player
+                let knownRole = null;
+                if (p.isHuman || !p.alive || gameState.phase === 'GAME_OVER' || p.revealedIdiot) {
+                    knownRole = ROLES[p.role];
+                } else if (isWolfRole(me.role) && isWolfRole(p.role)) {
+                    knownRole = ROLES[p.role];
+                } else {
+                    const check = gameState.seerChecks.find(c => c.targetId === p.id);
+                    if (check) {
+                        knownRole = check.isWolf
+                            ? { name: 'Evil (Wolf)', badgeBg: 'bg-red-950/90 border-red-500/40 text-red-300' }
+                            : { name: 'Good (Verified)', badgeBg: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-300' };
+                    }
+                }
+
+                // Lover visibility: Human knows lovers if human is Cupid OR human is one of the Lovers
+                const showLoverHeart = gameState.lovers.includes(p.id) &&
+                    (me.role === 'CUPID' || gameState.lovers.includes(me.id) || gameState.phase === 'GAME_OVER');
+
+                const claim = gameState.claimedRoles[p.id];
+
+                const card = document.createElement('div');
+                card.className = `player-card relative rounded-2xl border p-3 flex flex-col justify-between min-h-[154px] ${
+                    !p.alive ? 'dead-player bg-slate-950/80 border-slate-800' :
+                    isSelected ? 'selected-target bg-slate-900/90 border-red-500' :
+                    isSelectable ? 'selectable bg-slate-900/85 border-amber-400/70' :
+                    'bg-slate-900/80 border-slate-700/70'
+                }`;
+
+                if (isSelectable) {
+                    card.onclick = () => selectPlayerCard(p.id);
+                }
+
+                card.innerHTML = `
+                    <!-- Top Row: Seat # + Lover Heart + Votes/Status -->
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <div class="flex items-center gap-1">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">#${p.id + 1}</span>
+                            ${showLoverHeart ? `<span class="text-xs" title="Cupid's Lover">💘</span>` : ''}
+                            ${p.revealedIdiot && p.alive ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 border border-orange-500/30" title="Lost voting power">No Vote</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1">
+                            ${p.voteCount > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white shadow">🗳️ ${p.voteCount}</span>` : ''}
+                            ${!p.alive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-500/30">💀 Dead</span>` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Center Avatar & Name -->
+                    <div class="flex flex-col items-center text-center my-1">
+                        <div class="w-11 h-11 rounded-full bg-slate-800/90 border ${p.isHuman ? 'border-amber-400' : 'border-slate-600'} flex items-center justify-center text-2xl shadow-inner mb-1">
+                            ${p.avatar}
+                        </div>
+                        <div class="font-bold text-xs sm:text-sm text-slate-100 truncate max-w-full">
+                            ${p.name} ${p.isHuman ? '<span class="text-amber-300 text-[11px]">(You)</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-slate-400">${p.isHuman ? 'Human' : p.trait}</div>
+                    </div>
+
+                    <!-- Bottom Badges: Known Role or Claimed Role -->
+                    <div class="mt-1.5 flex flex-col items-center gap-1">
+                        ${knownRole ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${knownRole.badgeBg}">${knownRole.name}</span>` : ''}
+                        ${!knownRole && claim ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-950/80 border border-indigo-500/40 text-indigo-300">Claims ${ROLES[claim.role].name}</span>` : ''}
+                        ${!knownRole && !claim && p.alive ? `<span class="text-[10px] text-slate-500">Unknown Role</span>` : ''}
+                    </div>
+
+                    <!-- Floating Speech Bubble -->
+                    ${p.speech && p.alive ? `
+                        <div class="speech-bubble mt-2 p-1.5 rounded-lg bg-slate-800/95 border border-slate-600/80 text-[10px] text-slate-200 line-clamp-2 leading-tight shadow-md">
+                            “${p.speech}”
+                        </div>
+                    ` : ''}
+                `;
+
+                grid.appendChild(card);
+            });
+
+            updateSelectedTargetLabels();
+        }
+
+        function getSelectablePlayerIds() {
+            const me = getHuman();
+            const alive = getAlivePlayers();
+
+            if (gameState.phase === 'NIGHT_CUPID' && me.alive && me.role === 'CUPID') {
+                return alive.map(p => p.id);
+            }
+            if (gameState.phase === 'NIGHT_GUARD' && me.alive && me.role === 'BODYGUARD') {
+                return alive.filter(p => p.id !== gameState.lastGuardedId).map(p => p.id);
+            }
+            if (gameState.phase === 'NIGHT_WOLF' && me.alive && isWolfRole(me.role)) {
+                return alive.filter(p => !isWolfRole(p.role)).map(p => p.id);
+            }
+            if (gameState.phase === 'NIGHT_WHITE_WOLF' && me.alive && me.role === 'WHITE_WOLF') {
+                return alive.filter(p => !p.isHuman).map(p => p.id);
+            }
+            if (gameState.phase === 'NIGHT_SEER' && me.alive && me.role === 'SEER') {
+                return alive.filter(p => !p.isHuman).map(p => p.id);
+            }
+            if (gameState.phase === 'NIGHT_WITCH' && me.alive && me.role === 'WITCH' && !gameState.witchPoisonUsed && !gameState.witchSavedTonight) {
+                return alive.map(p => p.id);
+            }
+            if (gameState.phase === 'DAY_DISCUSS' && me.alive && (!gameState.humanHasSpoken || (me.role === 'KNIGHT' && !me.duelUsed))) {
+                return alive.filter(p => !p.isHuman).map(p => p.id);
+            }
+            if (gameState.phase === 'DAY_VOTE' && me.alive && me.canVote) {
+                return alive.filter(p => !p.isHuman).map(p => p.id);
+            }
+            if (gameState.phase === 'SHOOTER_SHOT' && gameState.pendingShooterId === me.id) {
+                return alive.filter(p => !p.isHuman).map(p => p.id);
+            }
+            return [];
+        }
+
+        function selectPlayerCard(id) {
+            if (gameState.phase === 'NIGHT_CUPID') {
+                const idx = gameState.selectedTargetsMulti.indexOf(id);
+                if (idx !== -1) {
+                    gameState.selectedTargetsMulti.splice(idx, 1);
+                } else {
+                    if (gameState.selectedTargetsMulti.length >= 2) {
+                        gameState.selectedTargetsMulti.shift();
+                    }
+                    gameState.selectedTargetsMulti.push(id);
+                }
+                renderPlayers();
+                return;
+            }
+
+            if (gameState.selectedTargetId === id) {
+                gameState.selectedTargetId = null;
+            } else {
+                gameState.selectedTargetId = id;
+            }
+            renderPlayers();
+        }
+
+        function updateSelectedTargetLabels() {
+            const target = gameState.selectedTargetId !== null ? getPlayer(gameState.selectedTargetId) : null;
+            document.querySelectorAll('.selected-player-label').forEach(el => {
+                el.textContent = target ? target.name : 'Target';
+            });
+        }
+
+        function setActionPrompt(tag, title, desc, buttonsHtml = '') {
+            document.getElementById('action-tag').textContent = tag;
+            document.getElementById('action-title').textContent = title;
+            document.getElementById('action-desc').textContent = desc;
+            document.getElementById('action-buttons').innerHTML = buttonsHtml;
+        }
+
+        /* ==========================================================================
+           6. NIGHT PHASE FLOW (CUPID -> GUARD -> WOLVES -> WHITE WOLF -> WITCH -> SEER)
+           ========================================================================== */
+        function startNightPhase() {
+            gameState.phase = 'NIGHT_CUPID';
+            gameState.selectedTargetId = null;
+            gameState.selectedTargetsMulti = [];
+            gameState.tonightGuardedId = null;
+            gameState.nightVictimId = null;
+            gameState.whiteWolfVictimId = null;
+            gameState.witchSavedTonight = false;
+            gameState.witchPoisonTargetId = null;
+            gameState.players.forEach(p => { p.speech = ''; p.voteCount = 0; });
+
+            updateHeaderPhaseVisuals('NIGHT');
+            document.getElementById('phase-subtitle').textContent = `Night ${gameState.day} — Darkness blankets the village.`;
+            document.getElementById('day-speech-controls').classList.add('hidden');
+            logSystem(`🌙 <strong>Night ${gameState.day}</strong> falls. The village goes to sleep...`, 'indigo');
+
+            if (gameState.day === 1 && gameState.players.some(p => p.role === 'CUPID')) {
+                runCupidTurn();
+            } else {
+                runGuardTurn();
+            }
+        }
+
+        // --- STEP 0 (NIGHT 1): CUPID ---
+        function runCupidTurn() {
+            gameState.phase = 'NIGHT_CUPID';
+            const me = getHuman();
+            const cupid = getAlivePlayers().find(p => p.role === 'CUPID');
+
+            if (me.alive && me.role === 'CUPID') {
+                setActionPrompt(
+                    'CUPID’S ARROW',
+                    'Link Two Souls as Lovers',
+                    'Select any 2 player cards (you may include yourself) to bind their fates together.',
+                    `<button onclick="confirmHumanCupid()" class="px-4 py-2 rounded-xl bg-pink-900 hover:bg-pink-800 border border-pink-400/50 text-pink-100 text-xs font-bold">💘 Bind Lovers</button>`
+                );
+                renderPlayers();
+            } else {
+                setActionPrompt(
+                    'NIGHT 1',
+                    'Cupid Draws the Bow...',
+                    'Two unsuspecting villagers are about to be bound by destiny.'
+                );
+                renderPlayers();
+
+                addTimer(() => {
+                    if (cupid) {
+                        const pool = [...getAlivePlayers()].sort(() => Math.random() - 0.5);
+                        establishLovers(pool[0].id, pool[1].id, cupid);
+                    }
+                    runGuardTurn();
+                }, 1400);
+            }
+        }
+
+        function confirmHumanCupid() {
+            if (gameState.selectedTargetsMulti.length !== 2) {
+                showToast('Select exactly 2 players to link as Lovers!');
+                return;
+            }
+            const [id1, id2] = gameState.selectedTargetsMulti;
+            establishLovers(id1, id2, getHuman());
+            gameState.selectedTargetsMulti = [];
+            runGuardTurn();
+        }
+
+        function establishLovers(id1, id2, cupidPlayer) {
+            gameState.lovers = [id1, id2];
+            const p1 = getPlayer(id1);
+            const p2 = getPlayer(id2);
+            const p1Wolf = isWolfRole(p1.role);
+            const p2Wolf = isWolfRole(p2.role);
+            gameState.loversAreCrossFaction = (p1Wolf !== p2Wolf);
+
+            // AI lovers trust each other completely
+            if (!p1.isHuman) p1.suspicion[p2.id] = 0;
+            if (!p2.isHuman) p2.suspicion[p1.id] = 0;
+
+            if (cupidPlayer.isHuman) {
+                logSystem(`💘 You shot your golden arrows into <strong>${p1.name}</strong> and <strong>${p2.name}</strong>! They are now Lovers.`, 'pink');
+            }
+
+            const me = getHuman();
+            if (gameState.lovers.includes(me.id)) {
+                const partner = getLoverPartner(me.id);
+                const factionNote = gameState.loversAreCrossFaction
+                    ? `Since one of you is a Werewolf and the other is Village, you now form a secret <strong>Third-Party Lovers Faction</strong>—eliminate everyone else to win together!`
+                    : `Protect each other at all costs—if one dies, the other dies of heartbreak!`;
+                logSystem(`💘 Cupid has linked you in eternal love with <strong>${partner.name}</strong> (${ROLES[partner.role].name})! ${factionNote}`, 'pink');
+                setupHumanRoleHUD();
+            }
+        }
+
+        // --- STEP 1: BODYGUARD ---
+        function runGuardTurn() {
+            const guard = getAlivePlayers().find(p => p.role === 'BODYGUARD');
+            if (!guard) {
+                runWolfTurn();
+                return;
+            }
+
+            gameState.phase = 'NIGHT_GUARD';
+            const me = getHuman();
+
+            if (me.alive && me.role === 'BODYGUARD') {
+                const lastNote = gameState.lastGuardedId !== null
+                    ? ` (Cannot protect ${getPlayer(gameState.lastGuardedId).name} two nights in a row)`
+                    : '';
+                setActionPrompt(
+                    'BODYGUARD WATCH',
+                    'Choose Whom to Protect',
+                    `Select a player to shield from Werewolf attacks tonight${lastNote}.`,
+                    `<button onclick="confirmHumanGuard()" class="px-4 py-2 rounded-xl bg-sky-900 hover:bg-sky-800 border border-sky-400/50 text-sky-100 text-xs font-bold">🛡️ Guard Target</button>`
+                );
+                renderPlayers();
+            } else {
+                setActionPrompt(
+                    'NIGHT PHASE',
+                    'The Bodyguard Patrols...',
+                    'A vigilant protector stands watch outside a villager’s door.'
+                );
+                renderPlayers();
+
+                addTimer(() => {
+                    const candidates = getAlivePlayers().filter(p => p.id !== gameState.lastGuardedId);
+                    if (candidates.length > 0) {
+                        // AI Guard prioritizes claimed Seers/Witches or low-suspicion allies
+                        candidates.sort((a, b) => {
+                            let scoreA = 50 - (guard.suspicion[a.id] || 30);
+                            let scoreB = 50 - (guard.suspicion[b.id] || 30);
+                            if (gameState.claimedRoles[a.id]?.role === 'SEER') scoreA += 40;
+                            if (gameState.claimedRoles[b.id]?.role === 'SEER') scoreB += 40;
+                            return scoreB - scoreA;
+                        });
+                        const pick = candidates[0];
+                        gameState.tonightGuardedId = pick.id;
+                        gameState.lastGuardedId = pick.id;
+                    }
+                    runWolfTurn();
+                }, 1200);
+            }
+        }
+
+        function confirmHumanGuard() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card to protect!');
+                return;
+            }
+            gameState.tonightGuardedId = gameState.selectedTargetId;
+            gameState.lastGuardedId = gameState.selectedTargetId;
+            const guarded = getPlayer(gameState.tonightGuardedId);
+            logSystem(`🛡️ You stand guard outside <strong>${guarded.name}</strong>’s home tonight.`, 'indigo');
+            updateRoleStatusHUD();
+            gameState.selectedTargetId = null;
+            runWolfTurn();
+        }
+
+        // --- STEP 2: WEREWOLVES ---
+        function runWolfTurn() {
+            gameState.phase = 'NIGHT_WOLF';
+            const me = getHuman();
+            const aliveWolves = getAlivePlayers().filter(p => isWolfRole(p.role));
+
+            if (me.alive && isWolfRole(me.role)) {
+                setActionPrompt(
+                    'WEREWOLF HUNT',
+                    'Choose Your Prey',
+                    'Select a non-wolf player to attack tonight. Your packmates will follow your lead.',
+                    `<button onclick="confirmHumanWolfKill()" class="px-4 py-2 rounded-xl btn-blood text-xs font-bold">🐺 Confirm Kill</button>`
+                );
+                renderPlayers();
+            } else {
+                setActionPrompt(
+                    'NIGHT PHASE',
+                    'Werewolves Are Hunting...',
+                    'The beasts prowl through the silent streets of Ravenwood.'
+                );
+                renderPlayers();
+
+                addTimer(() => {
+                    const target = chooseAIWolfTarget(aliveWolves);
+                    gameState.nightVictimId = target ? target.id : null;
+                    runWhiteWolfTurn();
+                }, 1400);
+            }
+        }
+
+        function confirmHumanWolfKill() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card first!');
+                return;
+            }
+            gameState.nightVictimId = gameState.selectedTargetId;
+            const victim = getPlayer(gameState.nightVictimId);
+            logSystem(`🐺 You and your pack attacked <strong>${victim.name}</strong>.`, 'red');
+            gameState.selectedTargetId = null;
+            runWhiteWolfTurn();
+        }
+
+        function chooseAIWolfTarget(aliveWolves) {
+            const nonWolves = getAlivePlayers().filter(p => !isWolfRole(p.role));
+            if (nonWolves.length === 0) return null;
+
+            // Avoid killing an AI wolf's secret lover if possible
+            const wolfLoverPartnerIds = aliveWolves
+                .map(w => getLoverPartner(w.id))
+                .filter(Boolean)
+                .map(p => p.id);
+
+            let pool = nonWolves.filter(p => !wolfLoverPartnerIds.includes(p.id));
+            if (pool.length === 0) pool = nonWolves;
+
+            let bestTarget = pool[0];
+            let bestScore = -999;
+
+            pool.forEach(candidate => {
+                let priority = Math.random() * 25;
+                const claim = gameState.claimedRoles[candidate.id];
+                if (claim && (claim.role === 'SEER' || claim.role === 'WITCH' || claim.role === 'BODYGUARD')) {
+                    priority += 45;
+                }
+                let avgVillageSuspicion = 0;
+                getAlivePlayers().forEach(v => {
+                    if (!isWolfRole(v.role) && !v.isHuman) {
+                        avgVillageSuspicion += (v.suspicion[candidate.id] || 30);
+                    }
+                });
+                priority -= avgVillageSuspicion * 0.2;
+
+                if (priority > bestScore) {
+                    bestScore = priority;
+                    bestTarget = candidate;
+                }
+            });
+            return bestTarget;
+        }
+
+        // --- STEP 2B: WHITE WOLF KING SOLO STRIKE (EVEN NIGHTS) ---
+        function runWhiteWolfTurn() {
+            const whiteWolf = getAlivePlayers().find(p => p.role === 'WHITE_WOLF');
+            if (!whiteWolf || gameState.day % 2 !== 0) {
+                runWitchTurn();
+                return;
+            }
+
+            gameState.phase = 'NIGHT_WHITE_WOLF';
+            const me = getHuman();
+
+            if (me.alive && me.role === 'WHITE_WOLF') {
+                setActionPrompt(
+                    'WHITE WOLF KING',
+                    'Even-Night Solo Devour (Optional)',
+                    'As White Wolf King, you may devour ANY other player (even a fellow Werewolf) to clear your path to a solo win!',
+                    `<button onclick="confirmHumanWhiteWolfKill()" class="px-4 py-2 rounded-xl btn-blood text-xs font-bold">👑 Devour Target</button>
+                     <button onclick="skipHumanWhiteWolf()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-semibold">Hold Back</button>`
+                );
+                renderPlayers();
+            } else {
+                addTimer(() => {
+                    // AI White Wolf devours a fellow wolf if endgame is near
+                    const otherWolves = getAlivePlayers().filter(p => isWolfRole(p.role) && p.id !== whiteWolf.id);
+                    if (otherWolves.length > 0 && getAlivePlayers().length <= 5 && Math.random() < 0.65) {
+                        gameState.whiteWolfVictimId = otherWolves[0].id;
+                    }
+                    runWitchTurn();
+                }, 800);
+            }
+        }
+
+        function confirmHumanWhiteWolfKill() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card to devour!');
+                return;
+            }
+            gameState.whiteWolfVictimId = gameState.selectedTargetId;
+            const victim = getPlayer(gameState.whiteWolfVictimId);
+            logSystem(`👑 As White Wolf King, you secretly devoured <strong>${victim.name}</strong>!`, 'red');
+            gameState.selectedTargetId = null;
+            runWitchTurn();
+        }
+
+        function skipHumanWhiteWolf() {
+            gameState.selectedTargetId = null;
+            runWitchTurn();
+        }
+
+        // --- STEP 3: WITCH ---
+        function runWitchTurn() {
+            const witch = getAlivePlayers().find(p => p.role === 'WITCH');
+            const me = getHuman();
+
+            if (me.alive && me.role === 'WITCH') {
+                gameState.phase = 'NIGHT_WITCH';
+                const victim = gameState.nightVictimId !== null ? getPlayer(gameState.nightVictimId) : null;
+                const canHeal = !gameState.witchHealUsed && victim && (victim.id !== me.id || gameState.day === 1);
+                const canPoison = !gameState.witchPoisonUsed;
+
+                let desc = victim
+                    ? `Tonight, the Werewolves attacked <strong>${victim.name}</strong>.`
+                    : `No one was attacked tonight.`;
+                if (canPoison) desc += ` You may also select any player card below to use your Poison (max 1 potion per night).`;
+
+                let btns = '';
+                if (canHeal) {
+                    btns += `<button onclick="humanWitchHeal()" class="px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-400/50 text-emerald-100 text-xs font-bold">🧪 Save ${victim.name}</button>`;
+                }
+                if (canPoison) {
+                    btns += `<button onclick="humanWitchPoison()" class="px-3 py-2 rounded-xl bg-purple-950 hover:bg-purple-900 border border-purple-400/50 text-purple-100 text-xs font-bold">☠️ Poison Selected</button>`;
+                }
+                btns += `<button onclick="humanWitchSkip()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-semibold">Skip</button>`;
+
+                setActionPrompt('WITCH BREW', 'Use Your Potions?', desc, btns);
+                renderPlayers();
+            } else {
+                if (witch) {
+                    gameState.phase = 'NIGHT_WITCH';
+                    setActionPrompt(
+                        'NIGHT PHASE',
+                        'The Witch Brews...',
+                        'Bubbling cauldrons decide life and death before dawn.'
+                    );
+                    renderPlayers();
+                }
+
+                addTimer(() => {
+                    if (witch && !witch.isHuman) {
+                        performAIWitchAction(witch);
+                    }
+                    runSeerTurn();
+                }, witch ? 1200 : 300);
+            }
+        }
+
+        function humanWitchHeal() {
+            const victim = getPlayer(gameState.nightVictimId);
+            gameState.witchHealUsed = true;
+            gameState.witchSavedTonight = true;
+            updateRoleStatusHUD();
+            logSystem(`🧪 You used your Healing Potion to save <strong>${victim.name}</strong>!`, 'emerald');
+            gameState.selectedTargetId = null;
+            runSeerTurn();
+        }
+
+        function humanWitchPoison() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card first to poison them!');
+                return;
+            }
+            const target = getPlayer(gameState.selectedTargetId);
+            gameState.witchPoisonUsed = true;
+            gameState.witchPoisonTargetId = target.id;
+            updateRoleStatusHUD();
+            logSystem(`☠️ You poisoned <strong>${target.name}</strong> in the dark!`, 'red');
+            gameState.selectedTargetId = null;
+            runSeerTurn();
+        }
+
+        function humanWitchSkip() {
+            gameState.selectedTargetId = null;
+            runSeerTurn();
+        }
+
+        function performAIWitchAction(witch) {
+            const victim = gameState.nightVictimId !== null ? getPlayer(gameState.nightVictimId) : null;
+            if (!gameState.witchHealUsed && victim) {
+                const isSelf = victim.id === witch.id;
+                const susp = witch.suspicion[victim.id] || 35;
+                if ((gameState.day === 1 && !isSelf) || (isSelf && gameState.day === 1) || susp < 30) {
+                    gameState.witchHealUsed = true;
+                    gameState.witchSavedTonight = true;
+                    witch.scoreContribution += 25;
+                    return;
+                }
+            }
+            if (!gameState.witchPoisonUsed && gameState.day >= 2) {
+                const suspects = getAlivePlayers().filter(p => p.id !== witch.id && (witch.suspicion[p.id] || 0) >= 75);
+                if (suspects.length > 0) {
+                    suspects.sort((a, b) => (witch.suspicion[b.id] || 0) - (witch.suspicion[a.id] || 0));
+                    gameState.witchPoisonUsed = true;
+                    gameState.witchPoisonTargetId = suspects[0].id;
+                    if (isWolfRole(suspects[0].role)) witch.scoreContribution += 40;
+                }
+            }
+        }
+
+        // --- STEP 4: SEER ---
+        function runSeerTurn() {
+            gameState.phase = 'NIGHT_SEER';
+            const me = getHuman();
+            const seer = getAlivePlayers().find(p => p.role === 'SEER');
+
+            if (me.alive && me.role === 'SEER') {
+                setActionPrompt(
+                    'SEER VISION',
+                    'Peer Into a Soul',
+                    'Select one living player to reveal whether they are Good or Evil.',
+                    `<button onclick="confirmHumanSeerInspect()" class="px-4 py-2 rounded-xl btn-gothic text-xs font-bold">🔮 Inspect Player</button>`
+                );
+                renderPlayers();
+            } else {
+                setActionPrompt(
+                    'NIGHT PHASE',
+                    'The Seer Awakens...',
+                    'Mystic eyes search the darkness for hidden beasts.'
+                );
+                renderPlayers();
+
+                addTimer(() => {
+                    if (seer && !seer.isHuman) {
+                        performAISeerCheck(seer);
+                    }
+                    resolveNightAndStartDay();
+                }, 1200);
+            }
+        }
+
+        function confirmHumanSeerInspect() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player to inspect!');
+                return;
+            }
+            const target = getPlayer(gameState.selectedTargetId);
+            const isWolf = isWolfRole(target.role);
+            gameState.seerChecks.push({
+                day: gameState.day,
+                targetId: target.id,
+                targetName: target.name,
+                isWolf
+            });
+
+            logSystem(
+                `🔮 Your crystal ball reveals: <strong>${target.name}</strong> is <strong class="${isWolf ? 'text-red-400' : 'text-emerald-400'}">${isWolf ? 'EVIL (Werewolf!)' : 'GOOD (Village/Neutral)'}</strong>.`,
+                isWolf ? 'red' : 'emerald'
+            );
+            showToast(`${target.name} is ${isWolf ? 'EVIL (Werewolf)' : 'GOOD'}!`);
+            gameState.selectedTargetId = null;
+            resolveNightAndStartDay();
+        }
+
+        function performAISeerCheck(seer) {
+            const candidates = getAlivePlayers().filter(p => p.id !== seer.id && !seer.aiMemory.checkedTargets.includes(p.id));
+            if (candidates.length === 0) return;
+
+            candidates.sort((a, b) => (seer.suspicion[b.id] || 30) - (seer.suspicion[a.id] || 30));
+            const target = candidates[0];
+            const isWolf = isWolfRole(target.role);
+
+            seer.aiMemory.checkedTargets.push(target.id);
+            if (isWolf) {
+                seer.aiMemory.knownWolves.push(target.id);
+                seer.suspicion[target.id] = 100;
+            } else {
+                seer.aiMemory.knownGoods.push(target.id);
+                seer.suspicion[target.id] = 0;
+            }
+        }
+
+        /* ==========================================================================
+           7. DAWN ANNOUNCEMENT, HEARTBREAK CASCADE & DAY DISCUSSION
+           ========================================================================== */
+        function eliminatePlayer(playerId, reason, allowShooterTrigger = false, onAfterComplete = null) {
+            const p = getPlayer(playerId);
+            if (!p || !p.alive) {
+                if (onAfterComplete) onAfterComplete();
+                return;
+            }
+
+            p.alive = false;
+            p.deathReason = reason;
+            renderPlayers();
+
+            // Check Lover Heartbreak immediately
+            const partner = getLoverPartner(p.id);
+            if (partner && partner.alive) {
+                partner.alive = false;
+                partner.deathReason = `Died of heartbreak over ${p.name}`;
+                logSystem(`💔 Overwhelmed by grief, <strong>${partner.name}</strong> (${ROLES[partner.role].name}) dies of heartbreak alongside <strong>${p.name}</strong>!`, 'pink');
+                renderPlayers();
+            }
+
+            if (checkWinCondition()) return;
+
+            // Check if dead player or heartbroken lover is Hunter or Alpha Wolf (when not poisoned)
+            const deadCandidates = [p];
+            if (partner && !partner.alive && partner.deathReason.includes('heartbreak')) {
+                deadCandidates.push(partner);
+            }
+
+            if (allowShooterTrigger) {
+                const shooter = deadCandidates.find(d => d.role === 'HUNTER' || d.role === 'ALPHA_WOLF');
+                if (shooter) {
+                    triggerShooterAbility(shooter, onAfterComplete || (() => {}));
+                    return;
+                }
+            }
+
+            if (onAfterComplete) onAfterComplete();
+        }
+
+        function resolveNightAndStartDay() {
+            gameState.phase = 'DAY_ANNOUNCE';
+            updateHeaderPhaseVisuals('DAY');
+            document.getElementById('phase-subtitle').textContent = `Day ${gameState.day} — Dawn breaks over Ravenwood.`;
+
+            const deaths = [];
+            let wolfKilledId = null;
+
+            // Check Werewolf attack vs Bodyguard & Witch Heal
+            if (gameState.nightVictimId !== null) {
+                const isGuarded = (gameState.nightVictimId === gameState.tonightGuardedId);
+                const isSaved = gameState.witchSavedTonight;
+
+                if (isGuarded && isSaved) {
+                    // Guard + Witch double protection blocks the kill cleanly
+                    const guard = getAlivePlayers().find(p => p.role === 'BODYGUARD');
+                    if (guard) guard.scoreContribution += 30;
+                } else if (isGuarded) {
+                    const guard = getAlivePlayers().find(p => p.role === 'BODYGUARD');
+                    if (guard) guard.scoreContribution += 35;
+                } else if (!isSaved) {
+                    wolfKilledId = gameState.nightVictimId;
+                    deaths.push({ id: wolfKilledId, cause: 'Killed by Werewolves', allowShoot: true });
+                }
+            }
+
+            // White Wolf King solo strike
+            if (gameState.whiteWolfVictimId !== null && !deaths.some(d => d.id === gameState.whiteWolfVictimId)) {
+                deaths.push({ id: gameState.whiteWolfVictimId, cause: 'Devoured in the night', allowShoot: true });
+            }
+
+            // Witch Poison (Hunter & Alpha Wolf CANNOT shoot if poisoned!)
+            if (gameState.witchPoisonTargetId !== null && !deaths.some(d => d.id === gameState.witchPoisonTargetId)) {
+                deaths.push({ id: gameState.witchPoisonTargetId, cause: 'Poisoned by Witch', allowShoot: false });
+            }
+
+            if (deaths.length === 0) {
+                logSystem(`☀️ <strong>Dawn of Day ${gameState.day}:</strong> A peaceful night! Nobody died.`, 'emerald');
+                renderPlayers();
+                addTimer(() => beginDayDiscussion(), 1100);
+                return;
+            }
+
+            const names = deaths.map(d => `<strong>${getPlayer(d.id).name}</strong>`).join(' and ');
+            logSystem(`☀️ <strong>Dawn of Day ${gameState.day}:</strong> Tragedy strikes! ${names} perished during the night.`, 'red');
+
+            // Process night deaths sequentially so heartbreak & Hunter/Alpha shots resolve cleanly
+            let idx = 0;
+            function processNextNightDeath() {
+                if (idx >= deaths.length) {
+                    if (!checkWinCondition()) {
+                        addTimer(() => beginDayDiscussion(), 1000);
+                    }
+                    return;
+                }
+                const d = deaths[idx++];
+                eliminatePlayer(d.id, d.cause, d.allowShoot, processNextNightDeath);
+            }
+            processNextNightDeath();
+        }
+
+        function beginDayDiscussion() {
+            if (checkWinCondition()) return;
+
+            gameState.phase = 'DAY_DISCUSS';
+            gameState.selectedTargetId = null;
+            gameState.humanHasSpoken = false;
+            const me = getHuman();
+
+            if (me.alive) {
+                document.getElementById('day-speech-controls').classList.remove('hidden');
+                const duelBtn = document.getElementById('btn-knight-duel');
+                if (me.role === 'KNIGHT' && !me.duelUsed) {
+                    duelBtn.classList.remove('hidden');
+                } else {
+                    duelBtn.classList.add('hidden');
+                }
+
+                setActionPrompt(
+                    'DAY DISCUSSION',
+                    'Debate & Deduce',
+                    'Share your findings, accuse suspects, or use your Knight Duel before the village votes.',
+                    `<button onclick="proceedToVoting()" class="px-3.5 py-2 rounded-xl btn-gothic text-xs font-bold">🗳️ Skip to Vote</button>`
+                );
+            } else {
+                document.getElementById('day-speech-controls').classList.add('hidden');
+                setActionPrompt(
+                    'SPECTATING DAY',
+                    'The Village Debates',
+                    'You have fallen, but you may watch the remaining villagers argue their fates.'
+                );
+            }
+
+            renderPlayers();
+            scheduleAIDiscussion();
+        }
+
+        function scheduleAIDiscussion() {
+            const aliveAIs = getAlivePlayers().filter(p => !p.isHuman);
+            const speakers = [...aliveAIs].sort(() => Math.random() - 0.5);
+
+            speakers.forEach((ai, index) => {
+                addTimer(() => {
+                    if (gameState.phase !== 'DAY_DISCUSS') return;
+                    generateAIDialogue(ai);
+                }, 1100 * (index + 1));
+            });
+
+            addTimer(() => {
+                if (gameState.phase === 'DAY_DISCUSS' && (!getHuman().alive || gameState.humanHasSpoken)) {
+                    proceedToVoting();
+                }
+            }, 1100 * (speakers.length + 1) + 900);
+        }
+
+        function generateAIDialogue(ai) {
+            if (!ai.alive || gameState.phase !== 'DAY_DISCUSS') return;
+            const aliveOthers = getAlivePlayers().filter(p => p.id !== ai.id);
+            if (aliveOthers.length === 0) return;
+
+            const partner = getLoverPartner(ai.id);
+
+            // 1. AI Seer reveals found Werewolf immediately!
+            if (ai.role === 'SEER' && ai.aiMemory.knownWolves.length > 0) {
+                const wolfId = ai.aiMemory.knownWolves.find(id => getPlayer(id).alive && id !== partner?.id);
+                if (wolfId !== undefined) {
+                    const wolf = getPlayer(wolfId);
+                    gameState.claimedRoles[ai.id] = { role: 'SEER' };
+                    logPlayerSpeech(ai, `I am the Seer! Last night I inspected ${wolf.name} and saw a WEREWOLF! Vote ${wolf.name} out now!`);
+                    getAlivePlayers().forEach(other => {
+                        if (!other.isHuman && !isWolfRole(other.role) && other.id !== ai.id && other.id !== partner?.id) {
+                            other.suspicion[wolf.id] = Math.min(100, (other.suspicion[wolf.id] || 40) + 52);
+                        }
+                    });
+                    renderPlayers();
+                    return;
+                }
+            }
+
+            // 2. AI Knight Duel if very confident about a suspect
+            if (ai.role === 'KNIGHT' && !ai.duelUsed && gameState.day >= 2) {
+                const topCand = [...aliveOthers]
+                    .filter(o => o.id !== partner?.id)
+                    .sort((a, b) => (ai.suspicion[b.id] || 0) - (ai.suspicion[a.id] || 0))[0];
+                if (topCand && (ai.suspicion[topCand.id] || 0) >= 72) {
+                    executeKnightDuel(ai, topCand);
+                    return;
+                }
+            }
+
+            // 3. AI Tanner acts suspiciously to bait votes!
+            if (ai.role === 'TANNER') {
+                const tannerLines = [
+                    `Honestly, why are we even investigating? Let's just vote randomly—maybe vote me if you're scared!`,
+                    `I won't tell you my role. Go ahead and execute me if you think you're brave enough.`,
+                    `Everyone here is clueless. I'm not helping the village at all today.`
+                ];
+                logPlayerSpeech(ai, tannerLines[Math.floor(Math.random() * tannerLines.length)]);
+                adjustVillageSuspicion(ai.id, 18, ai.id);
+                return;
+            }
+
+            // Find AI's top suspect (never suspecting their Lover partner)
+            const nonLoverOthers = aliveOthers.filter(o => o.id !== partner?.id);
+            if (nonLoverOthers.length === 0) return;
+
+            nonLoverOthers.sort((a, b) => (ai.suspicion[b.id] || 30) - (ai.suspicion[a.id] || 30));
+            const topSuspect = nonLoverOthers[0];
+            const topSuspScore = ai.suspicion[topSuspect.id] || 30;
+
+            // Defend Lover partner if partner is under suspicion
+            if (partner && partner.alive && Math.random() < 0.45) {
+                logPlayerSpeech(ai, `I strongly trust ${partner.name}. They are definitely not our enemy—look at ${topSuspect.name} instead.`);
+                adjustVillageSuspicion(partner.id, -18, ai.id);
+                adjustVillageSuspicion(topSuspect.id, 10, ai.id);
+                return;
+            }
+
+            // 4. Werewolf AI behavior
+            if (isWolfRole(ai.role)) {
+                let heat = 0;
+                nonLoverOthers.forEach(o => { if (!o.isHuman) heat += (o.suspicion[ai.id] || 0); });
+                const avgHeat = heat / Math.max(1, nonLoverOthers.length);
+
+                if (avgHeat > 62 && !gameState.claimedRoles[ai.id]) {
+                    const fakeRole = Math.random() > 0.5 ? 'VILLAGER' : 'BODYGUARD';
+                    gameState.claimedRoles[ai.id] = { role: fakeRole };
+                    logPlayerSpeech(ai, `Stop targeting me! I'm the ${ROLES[fakeRole].name}. Look at ${topSuspect.name} instead—they're acting super shady.`);
+                    adjustVillageSuspicion(topSuspect.id, 12, ai.id);
+                    return;
+                }
+
+                const wolfLines = [
+                    `Something feels off about ${topSuspect.name}. They've been way too quiet about last night.`,
+                    `We can't afford a mislynch today, but ${topSuspect.name} is giving me strong wolf vibes.`,
+                    `Notice how ${topSuspect.name} hasn't offered any real logic yet? I'm leaning toward voting them.`,
+                    `Let's stay calm and watch who pushes hard. Right now I suspect ${topSuspect.name}.`
+                ];
+                logPlayerSpeech(ai, wolfLines[Math.floor(Math.random() * wolfLines.length)]);
+                adjustVillageSuspicion(topSuspect.id, 10, ai.id);
+                return;
+            }
+
+            // 5. Village AI behavior
+            if (ai.role === 'SEER' && ai.aiMemory.knownGoods.length > 0 && Math.random() > 0.45) {
+                const goodId = ai.aiMemory.knownGoods[ai.aiMemory.knownGoods.length - 1];
+                const goodP = getPlayer(goodId);
+                if (goodP && goodP.alive) {
+                    logPlayerSpeech(ai, `I have a strong reason to trust ${goodP.name}. We should focus our pressure on ${topSuspect.name}.`);
+                    adjustVillageSuspicion(goodP.id, -15, ai.id);
+                    adjustVillageSuspicion(topSuspect.id, 12, ai.id);
+                    return;
+                }
+            }
+
+            if (topSuspScore >= 52) {
+                const accuseLines = [
+                    `The pieces point to ${topSuspect.name}. Their behavior doesn't add up at all.`,
+                    `I'm voting ${topSuspect.name} today unless they give us a solid defense.`,
+                    `Look at the patterns—${topSuspect.name} is my prime suspect right now.`
+                ];
+                logPlayerSpeech(ai, accuseLines[Math.floor(Math.random() * accuseLines.length)]);
+                adjustVillageSuspicion(topSuspect.id, 12, ai.id);
+            } else {
+                const neutralLines = [
+                    `We have very little to go on yet, though ${topSuspect.name} seems a bit tense.`,
+                    `Anyone with night information should consider speaking up before we vote.`,
+                    `I'm watching ${topSuspect.name} closely today. Let's hear everyone out.`
+                ];
+                logPlayerSpeech(ai, neutralLines[Math.floor(Math.random() * neutralLines.length)]);
+                adjustVillageSuspicion(topSuspect.id, 6, ai.id);
+            }
+        }
+
+        function adjustVillageSuspicion(targetId, delta, sourceId) {
+            getAlivePlayers().forEach(p => {
+                if (!p.isHuman && p.id !== targetId && p.id !== sourceId) {
+                    if (isWolfRole(p.role) && isWolfRole(getPlayer(targetId).role)) return;
+                    if (getLoverPartner(p.id)?.id === targetId) return;
+                    const cur = p.suspicion[targetId] || 35;
+                    p.suspicion[targetId] = Math.max(0, Math.min(100, cur + delta));
+                }
+            });
+        }
+
+        /* ==========================================================================
+           8. HUMAN DAY DIALOGUE ACTIONS & KNIGHT DUEL
+           ========================================================================== */
+        function humanKnightDuel() {
+            const me = getHuman();
+            if (!me.alive || me.role !== 'KNIGHT' || me.duelUsed || gameState.phase !== 'DAY_DISCUSS') return;
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card first to challenge them to a Knight Duel!');
+                return;
+            }
+            const target = getPlayer(gameState.selectedTargetId);
+            executeKnightDuel(me, target);
+        }
+
+        function executeKnightDuel(knight, target) {
+            clearAllTimers();
+            knight.duelUsed = true;
+            gameState.claimedRoles[knight.id] = { role: 'KNIGHT' };
+            updateRoleStatusHUD();
+
+            logSystem(`⚔️ <strong>${knight.name}</strong> draws their blade as the <strong>Knight</strong> and challenges <strong>${target.name}</strong> to an honorable duel!`, 'amber');
+
+            addTimer(() => {
+                if (isWolfRole(target.role)) {
+                    knight.scoreContribution += 45;
+                    logSystem(`⚔️ <strong>VICTORY!</strong> ${target.name} was revealed to be a <strong>${ROLES[target.role].name}</strong> and is slain on the spot! Dusk falls immediately.`, 'emerald');
+                    eliminatePlayer(target.id, `Slain in Knight Duel by ${knight.name}`, true, () => {
+                        advanceToNextNight();
+                    });
+                } else {
+                    logSystem(`⚔️ <strong>TRAGEDY!</strong> ${target.name} is innocent (${ROLES[target.role].name})! Bound by chivalry, <strong>${knight.name}</strong> falls upon their own sword.`, 'red');
+                    eliminatePlayer(knight.id, `Died in failed Knight Duel against ${target.name}`, false, () => {
+                        if (gameState.phase === 'DAY_DISCUSS') {
+                            proceedToVoting();
+                        }
+                    });
+                }
+            }, 1300);
+        }
+
+        function humanSpeak(type) {
+            const me = getHuman();
+            if (!me.alive || gameState.phase !== 'DAY_DISCUSS') return;
+
+            if (type === 'CLAIM') {
+                openClaimModal();
+                return;
+            }
+
+            if ((type === 'ACCUSE' || type === 'VOUCH') && gameState.selectedTargetId === null) {
+                showToast('Click a player card below first to select your target!');
+                return;
+            }
+
+            const target = gameState.selectedTargetId !== null ? getPlayer(gameState.selectedTargetId) : null;
+
+            if (type === 'ACCUSE') {
+                logPlayerSpeech(me, `I suspect ${target.name}! Their behavior is suspicious and I think we should vote them out.`);
+                adjustVillageSuspicion(target.id, 24, me.id);
+                me.scoreContribution += (isWolfRole(target.role) ? 15 : -5);
+            } else if (type === 'VOUCH') {
+                logPlayerSpeech(me, `I trust ${target.name}. I believe they are on the Village side—let's look elsewhere.`);
+                adjustVillageSuspicion(target.id, -20, me.id);
+            } else if (type === 'DEFEND') {
+                logPlayerSpeech(me, `I'm innocent! Don't waste today's vote on me—focus on finding the real Werewolves.`);
+                adjustVillageSuspicion(me.id, -18, me.id);
+            } else if (type === 'PASS') {
+                logPlayerSpeech(me, `I'm listening carefully to everyone's arguments before casting my vote.`);
+            }
+
+            finishHumanSpeech();
+        }
+
+        function openClaimModal() {
+            const me = getHuman();
+            const container = document.getElementById('claim-options');
+            container.innerHTML = '';
+
+            // Option 1: Share Seer Check if human is Seer and has checks
+            if (me.role === 'SEER' && gameState.seerChecks.length > 0) {
+                const lastCheck = gameState.seerChecks[gameState.seerChecks.length - 1];
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-3 rounded-xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-left text-xs text-indigo-100 transition';
+                btn.innerHTML = `<strong>🔮 Reveal True Seer Vision:</strong> "${lastCheck.targetName} is ${lastCheck.isWolf ? 'a WEREWOLF!' : 'GOOD!'}"`;
+                btn.onclick = () => {
+                    closeClaimModal();
+                    gameState.claimedRoles[me.id] = { role: 'SEER' };
+                    logPlayerSpeech(me, `I am the Seer! I checked ${lastCheck.targetName} and confirmed they are ${lastCheck.isWolf ? 'a WEREWOLF!' : 'GOOD!'}`);
+                    adjustVillageSuspicion(lastCheck.targetId, lastCheck.isWolf ? 55 : -45, me.id);
+                    if (lastCheck.isWolf) me.scoreContribution += 30;
+                    finishHumanSpeech();
+                };
+                container.appendChild(btn);
+            }
+
+            // Standard role claims (truth or bluff)
+            ['VILLAGER', 'SEER', 'WITCH', 'HUNTER', 'BODYGUARD', 'KNIGHT', 'IDIOT'].forEach(roleKey => {
+                const r = ROLES[roleKey];
+                const isTruth = me.role === roleKey;
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-left text-xs text-slate-200 flex items-center justify-between transition';
+                btn.innerHTML = `
+                    <span>Claim to be <strong>${r.name}</strong></span>
+                    <span class="text-[10px] px-2 py-0.5 rounded ${isTruth ? 'bg-emerald-950 text-emerald-300' : 'bg-amber-950 text-amber-300'}">${isTruth ? 'Truth' : 'Bluff'}</span>
+                `;
+                btn.onclick = () => {
+                    closeClaimModal();
+                    gameState.claimedRoles[me.id] = { role: roleKey };
+                    logPlayerSpeech(me, `Listen everyone—I am claiming ${r.name}! Keep me alive so I can help the village win.`);
+                    adjustVillageSuspicion(me.id, -22, me.id);
+                    finishHumanSpeech();
+                };
+                container.appendChild(btn);
+            });
+
+            document.getElementById('claim-modal').classList.remove('hidden');
+        }
+
+        function closeClaimModal() {
+            document.getElementById('claim-modal').classList.add('hidden');
+        }
+
+        function finishHumanSpeech() {
+            gameState.humanHasSpoken = true;
+            gameState.selectedTargetId = null;
+            document.getElementById('day-speech-controls').classList.add('hidden');
+            setActionPrompt(
+                'DAY DISCUSSION',
+                'Listening to the Village...',
+                'Wait for remaining villagers to finish speaking, or proceed straight to the vote.',
+                `<button onclick="proceedToVoting()" class="px-3.5 py-2 rounded-xl btn-gothic text-xs font-bold">🗳️ Start Vote Now</button>`
+            );
+            renderPlayers();
+        }
+
+        /* ==========================================================================
+           9. DAY VOTING & RESOLUTION (WITH IDIOT & TANNER MECHANICS)
+           ========================================================================== */
+        function proceedToVoting() {
+            if (gameState.phase === 'DAY_VOTE') return;
+            clearAllTimers();
+            gameState.phase = 'DAY_VOTE';
+            gameState.selectedTargetId = null;
+            gameState.votes = {};
+            gameState.players.forEach(p => { p.voteCount = 0; });
+
+            document.getElementById('day-speech-controls').classList.add('hidden');
+            logSystem(`🗳️ <strong>Voting Phase:</strong> The village must choose one person to execute.`, 'amber');
+
+            const me = getHuman();
+            if (me.alive && me.canVote) {
+                setActionPrompt(
+                    'TOWN VOTE',
+                    'Cast Your Ballot',
+                    'Select a player card below and confirm your vote to eliminate them.',
+                    `<button onclick="confirmHumanVote()" class="px-4 py-2 rounded-xl btn-blood text-xs font-bold">⚖️ Confirm Vote</button>`
+                );
+            } else if (me.alive && !me.canVote) {
+                setActionPrompt(
+                    'TOWN VOTE',
+                    'Voting Rights Lost (Idiot)',
+                    'Having survived a previous execution, you may watch the vote but cannot cast a ballot.'
+                );
+                addTimer(() => resolveVotes(), 1500);
+            } else {
+                setActionPrompt(
+                    'TOWN VOTE',
+                    'Villagers Are Voting...',
+                    'The living decide who hangs at dusk.'
+                );
+                addTimer(() => resolveVotes(), 1500);
+            }
+            renderPlayers();
+        }
+
+        function confirmHumanVote() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a player card to vote for!');
+                return;
+            }
+            const me = getHuman();
+            gameState.votes[me.id] = gameState.selectedTargetId;
+            gameState.selectedTargetId = null;
+            resolveVotes();
+        }
+
+        function resolveVotes() {
+            const alive = getAlivePlayers();
+
+            // AI players cast votes (skipping revealed Idiots who lost voting rights)
+            alive.forEach(p => {
+                if (!p.isHuman && p.canVote) {
+                    const partner = getLoverPartner(p.id);
+                    const candidates = alive.filter(other => other.id !== p.id && other.id !== partner?.id);
+                    if (candidates.length > 0) {
+                        candidates.sort((a, b) => (p.suspicion[b.id] || 30) - (p.suspicion[a.id] || 30));
+                        const pick = (candidates.length > 1 && Math.random() < 0.22) ? candidates[1] : candidates[0];
+                        gameState.votes[p.id] = pick.id;
+                    }
+                }
+            });
+
+            // Tally votes
+            const tally = {};
+            Object.entries(gameState.votes).forEach(([voterId, targetId]) => {
+                tally[targetId] = (tally[targetId] || 0) + 1;
+                const voter = getPlayer(parseInt(voterId, 10));
+                const target = getPlayer(targetId);
+                logSystem(`🗳️ <strong>${voter.name}</strong> voted for <strong>${target.name}</strong>.`, 'slate');
+            });
+
+            gameState.players.forEach(p => {
+                p.voteCount = tally[p.id] || 0;
+            });
+            renderPlayers();
+
+            // Find highest vote getter
+            let maxVotes = 0;
+            let topIds = [];
+            Object.entries(tally).forEach(([idStr, count]) => {
+                if (count > maxVotes) {
+                    maxVotes = count;
+                    topIds = [parseInt(idStr, 10)];
+                } else if (count === maxVotes) {
+                    topIds.push(parseInt(idStr, 10));
+                }
+            });
+
+            addTimer(() => {
+                if (topIds.length !== 1 || maxVotes === 0) {
+                    logSystem(`⚖️ The vote ended in a tie! Nobody was executed today.`, 'amber');
+                    advanceToNextNight();
+                } else {
+                    const executed = getPlayer(topIds[0]);
+
+                    // 1. Check TANNER (Jester) instant victory!
+                    if (executed.role === 'TANNER') {
+                        executed.alive = false;
+                        executed.deathReason = 'Executed by Village Vote (Tanner Victory!)';
+                        executed.scoreContribution += 100;
+                        logSystem(`🃏 <strong>${executed.name}</strong> laughs maniacally from the gallows! As the <strong>Tanner</strong>, they tricked the village into executing them!`, 'amber');
+                        renderPlayers();
+                        endGame('TANNER', executed);
+                        return;
+                    }
+
+                    // 2. Check IDIOT survival mechanic!
+                    if (executed.role === 'IDIOT' && !executed.revealedIdiot) {
+                        executed.revealedIdiot = true;
+                        executed.canVote = false;
+                        executed.scoreContribution += 25;
+                        if (executed.isHuman) updateRoleStatusHUD();
+                        logSystem(`🃏 By a vote of ${maxVotes}, <strong>${executed.name}</strong> was sentenced—but flipped over the <strong>Idiot</strong> card! They survive execution, though they permanently lose their voting rights.`, 'amber');
+                        renderPlayers();
+                        advanceToNextNight();
+                        return;
+                    }
+
+                    // 3. Standard execution
+                    logSystem(`⚖️ By a vote of ${maxVotes}, <strong>${executed.name}</strong> was executed! They were a <strong>${ROLES[executed.role].name}</strong>.`, isWolfRole(executed.role) ? 'emerald' : 'red');
+
+                    Object.entries(gameState.votes).forEach(([voterId, targetId]) => {
+                        if (targetId === executed.id && isWolfRole(executed.role)) {
+                            getPlayer(parseInt(voterId, 10)).scoreContribution += 25;
+                        }
+                    });
+
+                    eliminatePlayer(executed.id, 'Executed by Village Vote', true, () => {
+                        advanceToNextNight();
+                    });
+                }
+            }, 1400);
+        }
+
+        function advanceToNextNight() {
+            if (checkWinCondition()) return;
+            addTimer(() => {
+                gameState.day += 1;
+                startNightPhase();
+            }, 1600);
+        }
+
+        /* ==========================================================================
+           10. HUNTER & ALPHA WOLF LAST STAND ABILITY
+           ========================================================================== */
+        function triggerShooterAbility(shooter, onComplete) {
+            gameState.phase = 'SHOOTER_SHOT';
+            gameState.pendingShooterId = shooter.id;
+            gameState.pendingShooterRole = shooter.role;
+            gameState.selectedTargetId = null;
+
+            const isAlpha = shooter.role === 'ALPHA_WOLF';
+            const icon = isAlpha ? '👑' : '🏹';
+            const titleText = isAlpha ? 'ALPHA WOLF VENGEANCE' : 'HUNTER LAST STAND';
+            const msgText = isAlpha
+                ? `<strong>${shooter.name}</strong> is the <strong>Alpha Wolf</strong>! Snarling in their final moments, they lunge to drag one victim down with them...`
+                : `<strong>${shooter.name}</strong> is the <strong>Hunter</strong>! With their dying breath, they raise their crossbow...`;
+
+            logSystem(`${icon} ${msgText}`, 'amber');
+
+            if (shooter.isHuman) {
+                setActionPrompt(
+                    titleText,
+                    'Take One Down With You!',
+                    'Select any living player card to eliminate before you perish.',
+                    `<button onclick="confirmHumanShooterShot()" class="px-4 py-2 rounded-xl btn-blood text-xs font-bold">${icon} Strike Target</button>`
+                );
+                gameState.pendingNextPhase = onComplete;
+                renderPlayers();
+            } else {
+                setActionPrompt(
+                    titleText,
+                    `${shooter.name} Chooses a Final Target...`,
+                    'A parting blow is about to be struck.'
+                );
+                renderPlayers();
+
+                addTimer(() => {
+                    const partner = getLoverPartner(shooter.id);
+                    const targets = getAlivePlayers().filter(t => t.id !== partner?.id);
+                    if (targets.length > 0) {
+                        if (isAlpha) {
+                            // Alpha Wolf prioritizes Seer/Witch or non-wolves
+                            targets.sort((a, b) => {
+                                let sA = isWolfRole(a.role) ? -100 : (gameState.claimedRoles[a.id]?.role === 'SEER' ? 80 : 30);
+                                let sB = isWolfRole(b.role) ? -100 : (gameState.claimedRoles[b.id]?.role === 'SEER' ? 80 : 30);
+                                return sB - sA;
+                            });
+                        } else {
+                            targets.sort((a, b) => (shooter.suspicion[b.id] || 30) - (shooter.suspicion[a.id] || 30));
+                        }
+                        const shotTarget = targets[0];
+                        if ((isAlpha && !isWolfRole(shotTarget.role)) || (!isAlpha && isWolfRole(shotTarget.role))) {
+                            shooter.scoreContribution += 35;
+                        }
+                        logSystem(`${icon} <strong>${shooter.name}</strong> struck down <strong>${shotTarget.name}</strong> (${ROLES[shotTarget.role].name})!`, 'red');
+                        gameState.pendingShooterId = null;
+                        eliminatePlayer(shotTarget.id, `Taken down by ${ROLES[shooter.role].name} (${shooter.name})`, true, onComplete);
+                        return;
+                    }
+                    gameState.pendingShooterId = null;
+                    if (!checkWinCondition()) {
+                        onComplete();
+                    }
+                }, 1600);
+            }
+        }
+
+        function confirmHumanShooterShot() {
+            if (gameState.selectedTargetId === null) {
+                showToast('Select a target first!');
+                return;
+            }
+            const me = getHuman();
+            const target = getPlayer(gameState.selectedTargetId);
+            const icon = me.role === 'ALPHA_WOLF' ? '👑' : '🏹';
+
+            if ((me.role === 'ALPHA_WOLF' && !isWolfRole(target.role)) || (me.role === 'HUNTER' && isWolfRole(target.role))) {
+                me.scoreContribution += 35;
+            }
+
+            logSystem(`${icon} You struck your final blow and eliminated <strong>${target.name}</strong> (${ROLES[target.role].name})!`, 'amber');
+            gameState.selectedTargetId = null;
+            gameState.pendingShooterId = null;
+
+            const nextFn = gameState.pendingNextPhase;
+            gameState.pendingNextPhase = null;
+            eliminatePlayer(target.id, `Taken down by ${ROLES[me.role].name} (${me.name})`, true, nextFn);
+        }
+
+        /* ==========================================================================
+           11. WIN CONDITION & END-OF-GAME SCREEN (VILLAGE, WOLVES, LOVERS, TANNER)
+           ========================================================================== */
+        function checkWinCondition() {
+            const alive = getAlivePlayers();
+            const wolves = alive.filter(p => isWolfRole(p.role));
+            const nonWolves = alive.filter(p => !isWolfRole(p.role));
+
+            // 1. Check Cross-Faction Lovers Victory (only the 2 Lovers remain alive!)
+            if (gameState.loversAreCrossFaction && alive.length === 2 &&
+                alive.every(p => gameState.lovers.includes(p.id))) {
+                endGame('LOVERS');
+                return true;
+            }
+
+            // 2. Check White Wolf King Solo Victory (only White Wolf alive)
+            if (alive.length === 1 && alive[0].role === 'WHITE_WOLF') {
+                endGame('WHITE_WOLF');
+                return true;
+            }
+
+            // 3. Village Victory: 0 wolves remain
+            if (wolves.length === 0) {
+                endGame('VILLAGE');
+                return true;
+            }
+
+            // 4. Werewolf Victory: Wolves outnumber or equal non-wolves (unless cross-faction lovers can still win 1v1)
+            if (wolves.length >= nonWolves.length) {
+                // Edge case: 1 Wolf + 1 Villager left and they ARE Lovers -> Lovers win!
+                if (alive.length === 2 && gameState.loversAreCrossFaction &&
+                    alive.every(p => gameState.lovers.includes(p.id))) {
+                    endGame('LOVERS');
+                    return true;
+                }
+                endGame('WOLF');
+                return true;
+            }
+
+            return false;
+        }
+
+        function endGame(winnerTeam, tannerWinner = null) {
+            clearAllTimers();
+            gameState.phase = 'GAME_OVER';
+            renderPlayers();
+
+            addTimer(() => {
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('gameover-screen').classList.remove('hidden');
+
+                const title = document.getElementById('winner-title');
+                const sub = document.getElementById('winner-subtitle');
+                const icon = document.getElementById('winner-icon');
+
+                if (winnerTeam === 'TANNER') {
+                    icon.textContent = '🃏';
+                    title.textContent = 'TANNER VICTORY!';
+                    title.className = 'font-gothic text-3xl font-black text-purple-400 tracking-wider';
+                    sub.textContent = `${tannerWinner.name} fooled the entire village into executing them!`;
+                } else if (winnerTeam === 'LOVERS') {
+                    icon.textContent = '💘';
+                    title.textContent = 'LOVERS VICTORY!';
+                    title.className = 'font-gothic text-3xl font-black text-pink-400 tracking-wider';
+                    const l1 = getPlayer(gameState.lovers[0]);
+                    const l2 = getPlayer(gameState.lovers[1]);
+                    sub.textContent = `${l1.name} & ${l2.name} defied both factions and conquered Ravenwood together!`;
+                } else if (winnerTeam === 'WHITE_WOLF') {
+                    icon.textContent = '👑';
+                    title.textContent = 'WHITE WOLF KING VICTORY!';
+                    title.className = 'font-gothic text-3xl font-black text-fuchsia-300 tracking-wider';
+                    sub.textContent = 'Betraying both villagers and packmates, the White Wolf King stands alone!';
+                } else if (winnerTeam === 'VILLAGE') {
+                    icon.textContent = '🌅';
+                    title.textContent = 'VILLAGE VICTORY!';
+                    title.className = 'font-gothic text-3xl font-black text-amber-300 tracking-wider';
+                    sub.textContent = 'All Werewolves have been vanquished. Peace returns to Ravenwood Village.';
+                } else {
+                    icon.textContent = '🐺';
+                    title.textContent = 'WEREWOLF VICTORY!';
+                    title.className = 'font-gothic text-3xl font-black text-red-400 tracking-wider';
+                    sub.textContent = 'The pack now outnumbers the villagers. Darkness claims Ravenwood forever.';
+                }
+
+                // Calculate MVP
+                let winners = [];
+                if (winnerTeam === 'TANNER' && tannerWinner) {
+                    winners = [tannerWinner];
+                } else if (winnerTeam === 'LOVERS') {
+                    winners = gameState.players.filter(p => gameState.lovers.includes(p.id));
+                } else if (winnerTeam === 'WHITE_WOLF') {
+                    winners = gameState.players.filter(p => p.role === 'WHITE_WOLF');
+                } else {
+                    winners = gameState.players.filter(p => ROLES[p.role].team === winnerTeam);
+                }
+
+                winners.forEach(w => {
+                    if (w.alive) w.scoreContribution += 20;
+                });
+                winners.sort((a, b) => b.scoreContribution - a.scoreContribution);
+                const mvp = winners[0] || gameState.players[0];
+
+                document.getElementById('mvp-name').textContent = `${mvp.avatar} ${mvp.name} (${ROLES[mvp.role].name})`;
+                document.getElementById('mvp-reason').textContent = winnerTeam === 'TANNER'
+                    ? 'Masterful reverse-psychology on the gallows'
+                    : mvp.alive
+                        ? 'Survived to the end with decisive plays'
+                        : 'Key sacrifice and high-impact actions';
+
+                // Render Full Reveal Grid
+                const revealGrid = document.getElementById('reveal-grid');
+                revealGrid.innerHTML = '';
+                gameState.players.forEach(p => {
+                    const r = ROLES[p.role];
+                    const isLover = gameState.lovers.includes(p.id);
+                    const item = document.createElement('div');
+                    item.className = `p-3 rounded-xl border ${p.alive ? 'bg-slate-800/80 border-slate-600' : 'bg-slate-950/80 border-slate-800'} flex items-center justify-between gap-2`;
+                    item.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xl">${p.avatar}</span>
+                            <div>
+                                <div class="font-bold text-xs sm:text-sm text-slate-100">
+                                    ${p.name} ${p.isHuman ? '(You)' : ''} ${isLover ? '💘' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-400">${p.alive ? 'Survived' : p.deathReason}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${r.badgeBg}">${r.name}</span>
+                    `;
+                    revealGrid.appendChild(item);
+                });
+            }, 1300);
+        }
+
+        /* ==========================================================================
+           12. GRAVEYARD & 12-ROLE ALMANAC MODAL
+           ========================================================================== */
+        function toggleGraveyardModal(almanacOnly = false) {
+            const modal = document.getElementById('graveyard-modal');
+            if (!modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                return;
+            }
+
+            const content = document.getElementById('graveyard-content');
+            const deadPlayers = gameState.players.filter(p => !p.alive);
+
+            let deadSectionHtml = '';
+            if (!almanacOnly && gameState.players.length > 0) {
+                const deadHtml = deadPlayers.length === 0
+                    ? `<p class="text-slate-400 italic">No villagers have perished yet.</p>`
+                    : deadPlayers.map(p => `
+                        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                            <span>${p.avatar} <strong>${p.name}</strong> — <span class="text-slate-400">${p.deathReason}</span></span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded border ${ROLES[p.role].badgeBg}">${ROLES[p.role].name}</span>
+                        </div>
+                    `).join('');
+
+                deadSectionHtml = `
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-2">💀 Fallen Villagers</h4>
+                        <div class="space-y-1.5">${deadHtml}</div>
+                    </div>
+                `;
+            }
+
+            const teamLabels = {
+                VILLAGE: { label: 'Village Team', pill: 'bg-emerald-950 text-emerald-300 border-emerald-500/30' },
+                WOLF: { label: 'Werewolf Pack', pill: 'bg-red-950 text-red-300 border-red-500/30' },
+                NEUTRAL: { label: 'Neutral / Solo', pill: 'bg-purple-950 text-purple-300 border-purple-500/30' }
+            };
+
+            let rolesHtml = Object.values(ROLES).map(r => `
+                <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-start gap-2.5">
+                    <div class="mt-0.5 shrink-0">${r.svg}</div>
+                    <div class="flex-grow">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold ${r.color}">${r.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${teamLabels[r.team].pill}">${teamLabels[r.team].label}</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-0.5">${r.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            content.innerHTML = `
+                ${deadSectionHtml}
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">📖 Role Almanac (All 12 Roles)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${rolesHtml}</div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

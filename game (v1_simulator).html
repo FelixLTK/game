@@ -1,1 +1,1184 @@
--
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HKUST Tchoukball Match Simulator: S.H. Ho Sports Hall</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Oswald', sans-serif;
+      --font-sport: 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background-color: #030b1a;
+      color: #f8fafc;
+      font-family: var(--font-body);
+    }
+    .font-broadcast {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+    }
+    .font-sport {
+      font-family: var(--font-sport);
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-panel {
+      background: rgba(6, 20, 46, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.7);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(4, 15, 36, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #fbbf24;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#030b1a] text-slate-100">
+
+  <!-- TOP HKUST BROADCAST SCOREBOARD & SIM CONTROLS -->
+  <header class="sticky top-0 z-30 bg-[#041129]/95 backdrop-blur-md border-b border-amber-400/30 px-3 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- HKUST Branding & Match Scorebug -->
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex flex-col">
+          <span class="text-[10px] font-sport font-bold uppercase tracking-widest text-amber-400">HKUST VARSITY SIMULATOR</span>
+          <span class="font-broadcast font-bold text-lg text-white leading-tight">S.H. HO SPORTS HALL</span>
+        </div>
+
+        <div class="flex items-stretch rounded-2xl overflow-hidden border border-amber-400/40 bg-slate-950 shadow-lg">
+          <div class="flex items-center gap-2.5 px-3.5 py-1.5 bg-gradient-to-r from-[#003366] to-[#06204a] border-r border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+            <span class="font-broadcast font-bold text-sm sm:text-base text-amber-300 tracking-wide">HKUST NAVY</span>
+            <span id="scoreNavy" class="font-broadcast font-bold text-2xl sm:text-3xl text-white ml-1">0</span>
+          </div>
+
+          <div class="px-3 py-1 flex flex-col items-center justify-center bg-slate-950 min-w-[92px]">
+            <span id="matchPeriodBadge" class="text-[10px] font-sport font-bold text-amber-400 uppercase">PERIOD 1/3</span>
+            <span id="matchClock" class="font-sport font-bold text-xs sm:text-sm text-slate-200">15:00</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 px-3.5 py-1.5 bg-gradient-to-l from-rose-950 to-[#2b0916] border-l border-slate-800">
+            <span id="scoreRed" class="font-broadcast font-bold text-2xl sm:text-3xl text-white mr-1">0</span>
+            <span class="font-broadcast font-bold text-sm sm:text-base text-rose-300 tracking-wide">RED BIRDS</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FITB Live Rule Counters -->
+      <div class="flex items-center gap-2.5 glass-panel px-3 py-1.5 rounded-xl text-xs">
+        <div class="flex items-center gap-1.5 pr-2.5 border-r border-slate-700">
+          <span class="text-slate-400 font-bold text-[10px]">POSS</span>
+          <span id="hudPoss" class="font-sport font-bold text-amber-300">HKUST NAVY</span>
+        </div>
+        <div class="flex items-center gap-1.5 pr-2.5 border-r border-slate-700" title="FITB 3-Pass Limit">
+          <span class="text-slate-400 font-bold text-[10px]">PASSES</span>
+          <span id="hudPasses" class="font-sport font-bold text-emerald-300">0/3</span>
+        </div>
+        <div class="flex items-center gap-1.5" title="FITB Max 3 Consecutive Shots on Same Frame">
+          <span class="text-slate-400 font-bold text-[10px]">FRAME STREAK</span>
+          <span id="hudFrameStreak" class="font-sport font-bold text-cyan-300">0/3</span>
+        </div>
+      </div>
+
+      <!-- Simulation Speed & Action Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnPlayPause" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-sport font-bold text-xs sm:text-sm transition shadow">
+          ▶ Start Sim
+        </button>
+        <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl p-0.5 text-xs font-sport font-bold">
+          <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950">1x</button>
+          <button data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white">2x</button>
+          <button data-speed="4" class="speed-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white">4x</button>
+        </div>
+        <button id="btnInstantSim" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 font-sport font-bold text-xs transition" title="Simulate remainder of match immediately">
+          ⚡ Instant Sim
+        </button>
+        <button id="btnResetMatch" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-sport font-bold text-xs transition">
+          ↻ New Match
+        </button>
+        <button id="btnOpenRules" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-xs transition">
+          📖 FITB Rules
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN TACTICAL SIMULATOR WORKSPACE -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT COLUMN: COACHING TACTICS & LINEUP MANAGEMENT (4 COLS) -->
+    <section class="lg:col-span-4 flex flex-col gap-3">
+      <!-- Interactive Coaching Tactics Board -->
+      <div class="glass-panel rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="font-sport font-bold text-sm uppercase tracking-wider text-amber-400">🎯 HKUST Navy Coaching Tactics</h2>
+          <button id="btnTimeout" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 font-sport font-bold text-[11px] transition">
+            ⏱ Call Timeout (<span id="timeoutsLeft">2</span>)
+          </button>
+        </div>
+
+        <!-- 1. Pace / Tempo -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Match Tempo & 3-Step Rhythm</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-sport font-bold">
+            <button data-tactic="tempo" data-val="controlled" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Controlled</button>
+            <button data-tactic="tempo" data-val="balanced" class="tactic-btn active-tactic py-1.5 px-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300">Balanced</button>
+            <button data-tactic="tempo" data-val="fastbreak" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Fast Break</button>
+          </div>
+        </div>
+
+        <!-- 2. Shot Angle Focus (0° Baseline vs Balanced vs 120° Reverse Over-Zone) -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Attack Angle Focus (FITB Wing Plays)</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-sport font-bold">
+            <button data-tactic="angle" data-val="zero" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300">0° Baseline</button>
+            <button data-tactic="angle" data-val="balanced" class="tactic-btn active-tactic py-1.5 px-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300">45°–90° Mix</button>
+            <button data-tactic="angle" data-val="reverse120" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-purple-300">120° Reverse</button>
+          </div>
+        </div>
+
+        <!-- 3. Bi-Directional Frame Switch Bias -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Bi-Directional Frame Attack Bias</label>
+          <div class="grid grid-cols-2 gap-1.5 text-xs font-sport font-bold">
+            <button data-tactic="switchBias" data-val="standard" class="tactic-btn active-tactic py-1.5 px-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300">Auto Switch (3-Frame Safe)</button>
+            <button data-tactic="switchBias" data-val="aggressive" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Aggressive Fake & Switch</button>
+          </div>
+        </div>
+
+        <!-- 4. Defensive Crescent Formation -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Defensive Crescent Formation (Outside 3m)</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-sport font-bold">
+            <button data-tactic="defense" data-val="tight" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Tight 3m Arc</button>
+            <button data-tactic="defense" data-val="standard" class="tactic-btn active-tactic py-1.5 px-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300">Standard Zone</button>
+            <button data-tactic="defense" data-val="deep" class="tactic-btn py-1.5 px-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Deep Long-Rebound</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Court 5 & Live Substitution Panel -->
+      <div class="glass-panel rounded-2xl p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
+          <div>
+            <h2 class="font-sport font-bold text-sm uppercase tracking-wider text-amber-400">👟 On-Court 5 (HKUST Navy)</h2>
+            <p class="text-[11px] text-slate-400">Click an active player, then a bench player below to sub</p>
+          </div>
+          <span id="subStatusPill" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-sport text-slate-300">Ready</span>
+        </div>
+
+        <div id="activeLineupList" class="space-y-1.5 mb-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="border-t border-slate-800 pt-2">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Bench Reserves (Stamina Recovery)</div>
+          <div id="benchLineupList" class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER & RIGHT COLUMNS: LIVE S.H. HO TACTICAL PITCH + COMMENTARY & BOX SCORE (8 COLS) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Live S.H. Ho Sports Hall Tactical Court Visualizer -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-sport font-bold text-xs uppercase tracking-wider text-slate-200">LIVE TACTICAL RADAR • S.H. HO SPORTS HALL (40M × 20M)</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-300">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#003366] border border-amber-400 inline-block"></span> HKUST Navy</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 border border-rose-200 inline-block"></span> Red Birds</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Pass/Shot Trajectory</span>
+          </div>
+        </div>
+
+        <div class="w-full aspect-[2/1] bg-[#040d21] rounded-xl overflow-hidden border border-slate-800 relative">
+          <canvas id="tacticalCanvas" class="w-full h-full block"></canvas>
+          <!-- Live Play Banner Overlay -->
+          <div id="livePlayOverlay" class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-slate-950/90 border border-amber-400/50 text-xs font-sport font-bold text-amber-300 shadow-lg whitespace-nowrap">
+            READY FOR KICKOFF AT S.H. HO SPORTS HALL
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Real-Time Play-by-Play Commentary & Live Team Analytics -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 flex-1">
+        <!-- Play-by-Play Commentary Feed (7 cols) -->
+        <div class="md:col-span-7 glass-panel rounded-2xl p-3.5 flex flex-col max-h-[340px]">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+            <h3 class="font-sport font-bold text-xs uppercase tracking-wider text-amber-400">🎙️ Live Play-by-Play Commentary</h3>
+            <span id="possessionCountBadge" class="text-[11px] font-sport text-slate-400">0 Possessions</span>
+          </div>
+          <div id="commentaryFeed" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs">
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300">
+              Welcome to <strong class="text-amber-300">S.H. Ho Sports Hall</strong> at HKUST! Configure your tactics or press <strong class="text-emerald-400">▶ Start Sim</strong> to begin.
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Match Analytics & Special Shot Breakdown (5 cols) -->
+        <div class="md:col-span-5 glass-panel rounded-2xl p-3.5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-sport font-bold text-xs uppercase tracking-wider text-amber-400 border-b border-slate-800 pb-2 mb-2.5">📊 Live Match Telemetry</h3>
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+                  <span id="statShotsNavy" class="text-amber-300">0</span>
+                  <span class="text-slate-400">Frame Shots Attempted</span>
+                  <span id="statShotsRed" class="text-rose-300">0</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                  <div id="barShotsNavy" class="bg-amber-400 h-full transition-all" style="width: 50%"></div>
+                  <div id="barShotsRed" class="bg-rose-500 h-full transition-all" style="width: 50%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+                  <span id="statCatchesNavy" class="text-amber-300">0</span>
+                  <span class="text-slate-400">Rebound Catches (Turnovers)</span>
+                  <span id="statCatchesRed" class="text-rose-300">0</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                  <div id="barCatchesNavy" class="bg-amber-400 h-full transition-all" style="width: 50%"></div>
+                  <div id="barCatchesRed" class="bg-rose-500 h-full transition-all" style="width: 50%"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="bg-slate-900/90 p-2 rounded-xl border border-cyan-500/25">
+                  <div class="text-[10px] text-cyan-300 font-bold uppercase">0° Baseline Goals</div>
+                  <div class="font-sport font-bold text-sm text-white mt-0.5">
+                    <span id="statZeroNavy" class="text-amber-300">0</span> <span class="text-slate-600">vs</span> <span id="statZeroRed" class="text-rose-300">0</span>
+                  </div>
+                </div>
+                <div class="bg-slate-900/90 p-2 rounded-xl border border-purple-500/25">
+                  <div class="text-[10px] text-purple-300 font-bold uppercase">120° Reverse Goals</div>
+                  <div class="font-sport font-bold text-sm text-white mt-0.5">
+                    <span id="statRevNavy" class="text-amber-300">0</span> <span class="text-slate-600">vs</span> <span id="statRevRed" class="text-rose-300">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-slate-900/90 p-2 rounded-xl border border-rose-500/25 flex items-center justify-between">
+                <span class="text-[11px] text-slate-300 font-semibold">FITB Rule Faults (3-Step / 3-Sec / D-Zone)</span>
+                <span class="font-sport font-bold text-xs">
+                  <span id="statFaultsNavy" class="text-amber-300">0</span> - <span id="statFaultsRed" class="text-rose-300">0</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnViewFullRoster" class="mt-3 w-full py-2 rounded-xl bg-[#003366] hover:bg-[#004488] border border-amber-400/40 font-sport font-bold text-xs text-amber-300 transition">
+            📋 View Full 18-Member HKUST Box Score & Roster
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULL 18-MEMBER HKUST ROSTER & BOX SCORE MODAL -->
+  <div id="boxScoreModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-5xl max-h-[90vh] bg-[#06132b] border border-amber-400/40 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-[#003366]/85 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 id="boxScoreTitle" class="font-broadcast font-bold text-xl sm:text-2xl text-amber-400">HKUST VARSITY ROSTER & LIVE BOX SCORE</h2>
+          <p class="text-xs text-slate-300">All 18 HKUST Tchoukball athletes • S.H. Ho Sports Hall</p>
+        </div>
+        <button id="btnCloseBoxScore" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-auto">
+        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+          <thead class="bg-slate-900 text-slate-400 font-sport uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-2 px-3">Squad</th>
+              <th class="py-2 px-3">Player</th>
+              <th class="py-2 px-2">Primary Pos</th>
+              <th class="py-2 px-2">Secondary</th>
+              <th class="py-2 px-2 text-center">Hand</th>
+              <th class="py-2 px-2 text-center text-amber-300">OVR</th>
+              <th class="py-2 px-2 text-center">SHO / DEF / TAC</th>
+              <th class="py-2 px-2 text-center">STA</th>
+              <th class="py-2 px-2 text-center text-emerald-300">PTS</th>
+              <th class="py-2 px-2 text-center text-cyan-300">0° / 120°</th>
+              <th class="py-2 px-2 text-center text-amber-300">CATCH</th>
+              <th class="py-2 px-2 text-center text-rose-300">FAULTS</th>
+            </tr>
+          </thead>
+          <tbody id="boxScoreTableBody" class="divide-y divide-slate-800/80">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFICIAL FITB RULES MODAL -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-2xl max-h-[88vh] bg-[#06132b] border border-amber-400/40 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-[#003366]/85 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-broadcast font-bold text-xl text-amber-400">OFFICIAL FITB RULES IN THIS SIMULATOR</h2>
+        <button id="btnCloseRules" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <strong class="text-emerald-400 font-sport text-sm block mb-1">1. Scoring & Bi-Directional Rebounds</strong>
+          Teams may attack <strong>either rebound frame</strong>. A point is scored when the ball hits the frame net and bounces onto the court <strong>outside the 3m Forbidden Zone</strong> before defenders catch it. Defenders cannot intercept passes.
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <strong class="text-amber-400 font-sport text-sm block mb-1">2. Strict 3-Pass, 3-Step & 3-Second Hold Limits</strong>
+          An attacking team has max <strong>3 passes</strong>. Any player holding the ball may take at most <strong>3 steps</strong> and hold the ball for at most <strong>3.0 seconds</strong>. Exceeding any limit awards +1 point and possession to the opponent.
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <strong class="text-rose-400 font-sport text-sm block mb-1">3. 3m Forbidden Zone & Jump-Shot Landing Rule</strong>
+          Players may jump from outside the 3m semi-circle and release the shot in mid-air over the D-zone, provided they release the ball <strong>before touching the floor</strong> inside the Forbidden Zone.
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <strong class="text-cyan-300 font-sport text-sm block mb-1">4. 0° Zero-Degree Baseline & 120° Reverse Over-Zone Shots</strong>
+          Wingers can cut tight to the endline for a <strong>0° Zero-Degree Shot</strong> (sharp cross-net rebound) or leap across the D-zone past the frame plane for a <strong>120° Reverse Shot</strong>, catching defenders off guard.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * HKUST TCHOUKBALL MATCH SIMULATOR — S.H. HO SPORTS HALL
+ * Clean Tactical Match Engine with 18-Member HKUST Varsity Roster
+ * ============================================================================
+ */
+
+// 1. OFFICIAL HKUST TCHOUKBALL ROSTER (18 MEMBERS)
+const HKUST_ROSTER_DATA = [
+  { id: 'matthew',  name: 'Matthew',  jersey: 7,  primary: 'Left Wing',  secondary: 'Center',     hand: 'Right', status: 'Active', ovr: 86, form: +2, matchOvr: 88, sho: 89, def: 78, tac: 85, sta: 87, fit: 90, pot: 91 },
+  { id: 'ivan',     name: 'Ivan',     jersey: 11, primary: 'Right Wing', secondary: 'Left Wing',  hand: 'Left',  status: 'Active', ovr: 85, form: +2, matchOvr: 87, sho: 88, def: 76, tac: 84, sta: 86, fit: 89, pot: 90 },
+  { id: 'felix',    name: 'Felix',    jersey: 23, primary: 'Defender',   secondary: 'Left Wing',  hand: 'Right', status: 'Active', ovr: 87, form: +3, matchOvr: 90, sho: 83, def: 90, tac: 89, sta: 88, fit: 92, pot: 93 },
+  { id: 'cavis',    name: 'Cavis',    jersey: 14, primary: 'Defender',   secondary: 'Right Wing', hand: 'Right', status: 'Active', ovr: 84, form: +1, matchOvr: 85, sho: 80, def: 87, tac: 85, sta: 84, fit: 86, pot: 89 },
+  { id: 'kevin',    name: 'Kevin',    jersey: 4,  primary: 'Defender',   secondary: 'Center',     hand: 'Right', status: 'Active', ovr: 85, form: +1, matchOvr: 86, sho: 75, def: 89, tac: 86, sta: 85, fit: 88, pot: 88 },
+  { id: 'vincent',  name: 'Vincent',  jersey: 9,  primary: 'Left Wing',  secondary: 'Right Wing', hand: 'Right', status: 'Active', ovr: 83, form: +1, matchOvr: 84, sho: 86, def: 75, tac: 81, sta: 84, fit: 85, pot: 88 },
+  { id: 'simba',    name: 'Simba',    jersey: 18, primary: 'Right Wing', secondary: 'Center',     hand: 'Left',  status: 'Active', ovr: 84, form: +2, matchOvr: 86, sho: 87, def: 77, tac: 82, sta: 86, fit: 88, pot: 90 },
+  { id: 'kingston', name: 'Kingston', jersey: 10, primary: 'Left Wing',  secondary: 'Defender',   hand: 'Right', status: 'Active', ovr: 82, form:  0, matchOvr: 82, sho: 84, def: 79, tac: 82, sta: 83, fit: 84, pot: 87 },
+  { id: 'eason',    name: 'Eason',    jersey: 21, primary: 'Right Wing', secondary: 'Defender',   hand: 'Right', status: 'Active', ovr: 83, form: +1, matchOvr: 84, sho: 85, def: 80, tac: 83, sta: 82, fit: 85, pot: 88 },
+  { id: 'bryan',    name: 'Bryan',    jersey: 15, primary: 'Left Wing',  secondary: 'Center',     hand: 'Right', status: 'Active', ovr: 81, form: +1, matchOvr: 82, sho: 83, def: 74, tac: 80, sta: 83, fit: 84, pot: 87 },
+  { id: 'sufyan',   name: 'Sufyan',   jersey: 8,  primary: 'Left Wing',  secondary: 'Right Wing', hand: 'Left',  status: 'Active', ovr: 82, form: +2, matchOvr: 84, sho: 85, def: 76, tac: 81, sta: 85, fit: 87, pot: 89 },
+  { id: 'slias',    name: 'Slias',    jersey: 17, primary: 'Left Wing',  secondary: 'Defender',   hand: 'Right', status: 'Active', ovr: 80, form:  0, matchOvr: 80, sho: 82, def: 77, tac: 79, sta: 81, fit: 82, pot: 86 },
+  { id: 'kan',      name: 'Kan',      jersey: 12, primary: 'Right Wing', secondary: 'Left Wing',  hand: 'Right', status: 'Active', ovr: 82, form: +1, matchOvr: 83, sho: 84, def: 76, tac: 82, sta: 84, fit: 85, pot: 87 },
+  { id: 'nam',      name: 'Nam',      jersey: 5,  primary: 'Defender',   secondary: 'Center',     hand: 'Right', status: 'Active', ovr: 83, form: +1, matchOvr: 84, sho: 74, def: 86, tac: 84, sta: 83, fit: 85, pot: 87 },
+  { id: 'long',     name: 'Long',     jersey: 19, primary: 'Left Wing',  secondary: 'Right Wing', hand: 'Right', status: 'Active', ovr: 81, form:  0, matchOvr: 81, sho: 83, def: 75, tac: 80, sta: 82, fit: 83, pot: 86 },
+  { id: 'fai',      name: 'Fai',      jersey: 24, primary: 'Right Wing', secondary: 'Defender',   hand: 'Left',  status: 'Active', ovr: 82, form: +2, matchOvr: 84, sho: 84, def: 78, tac: 81, sta: 84, fit: 86, pot: 88 },
+  { id: 'wong',     name: 'Wong',     jersey: 3,  primary: 'Defender',   secondary: 'Center',     hand: 'Right', status: 'Active', ovr: 81, form:  0, matchOvr: 81, sho: 73, def: 84, tac: 82, sta: 81, fit: 83, pot: 85 },
+  { id: 'bobo',     name: 'Bobo',     jersey: 6,  primary: 'Defender',   secondary: 'Right Wing', hand: 'Right', status: 'Active', ovr: 83, form: +2, matchOvr: 85, sho: 76, def: 87, tac: 85, sta: 84, fit: 87, pot: 89 }
+];
+
+// 2. SIMULATOR STATE
+const sim = {
+  running: false,
+  finished: false,
+  speed: 1,
+  period: 1,
+  periodSeconds: 900, // 15:00 per FITB period (3 periods)
+  possessions: 0,
+  scores: [0, 0],
+  possessionTeam: 0, // 0 = HKUST Navy, 1 = Red Birds
+  passesInPoss: 0,
+  lastFrameShot: -1, // 0 = Left Frame, 1 = Right Frame
+  frameStreak: 0,
+  timeoutsLeft: 2,
+  timeoutBoostPlays: 0,
+
+  tactics: {
+    tempo: 'balanced',      // 'controlled' | 'balanced' | 'fastbreak'
+    angle: 'balanced',      // 'zero' | 'balanced' | 'reverse120'
+    switchBias: 'standard', // 'standard' | 'aggressive'
+    defense: 'standard'     // 'tight' | 'standard' | 'deep'
+  },
+
+  stats: {
+    shots: [0, 0],
+    catches: [0, 0],
+    zeroDeg: [0, 0],
+    reverse120: [0, 0],
+    faults: [0, 0]
+  },
+
+  players: [],
+  selectedSubOutId: null,
+
+  // Tactical Radar Animation State
+  radar: {
+    ballX: 500,
+    ballY: 250,
+    targetX: 500,
+    targetY: 250,
+    trail: [],
+    landingRing: null,
+    playerCoords: {}
+  }
+};
+
+// 3. ROSTER & LINEUP INITIALIZATION (9 HKUST Navy vs 9 Red Birds)
+function initMatchState() {
+  sim.running = false;
+  sim.finished = false;
+  sim.period = 1;
+  sim.periodSeconds = 900;
+  sim.possessions = 0;
+  sim.scores = [0, 0];
+  sim.possessionTeam = 0;
+  sim.passesInPoss = 0;
+  sim.lastFrameShot = -1;
+  sim.frameStreak = 0;
+  sim.timeoutsLeft = 2;
+  sim.timeoutBoostPlays = 0;
+  sim.selectedSubOutId = null;
+
+  sim.stats = {
+    shots: [0, 0],
+    catches: [0, 0],
+    zeroDeg: [0, 0],
+    reverse120: [0, 0],
+    faults: [0, 0]
+  };
+
+  // Split 18 HKUST athletes into two balanced 9-player squads (5 on-court + 4 bench)
+  const navyIndices = [0, 1, 2, 3, 4, 7, 10, 13, 16]; // Matthew, Ivan, Felix, Cavis, Kevin + 4 bench
+  const redIndices  = [5, 6, 8, 9, 17, 11, 12, 14, 15]; // Vincent, Simba, Eason, Bryan, Bobo + 4 bench
+
+  sim.players = HKUST_ROSTER_DATA.map((base, idx) => {
+    const isNavy = navyIndices.includes(idx);
+    const team = isNavy ? 0 : 1;
+    const squadOrder = isNavy ? navyIndices.indexOf(idx) : redIndices.indexOf(idx);
+    return {
+      ...base,
+      team,
+      onCourt: squadOrder < 5,
+      stamina: 100,
+      box: {
+        pts: 0,
+        shots: 0,
+        zeroDeg: 0,
+        rev120: 0,
+        catches: 0,
+        faults: 0
+      }
+    };
+  });
+
+  positionPlayersForPossession(0);
+  renderLineupPanels();
+  updateAllUI();
+  document.getElementById('commentaryFeed').innerHTML = `
+    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300">
+      Lineups confirmed at <strong class="text-amber-300">S.H. Ho Sports Hall</strong>! HKUST Navy starts with possession.
+    </div>
+  `;
+  setLiveBanner('READY FOR KICKOFF AT S.H. HO SPORTS HALL');
+}
+
+function getTeamPlayers(team, onlyOnCourt = true) {
+  return sim.players.filter(p => p.team === team && (!onlyOnCourt || p.onCourt));
+}
+
+function positionPlayersForPossession(attackTeam) {
+  const targetFrameX = attackTeam === 0 ? 936 : 64;
+  const dir = attackTeam === 0 ? -1 : 1;
+
+  const attackers = getTeamPlayers(attackTeam, true);
+  const defenders = getTeamPlayers(1 - attackTeam, true);
+
+  attackers.forEach((p, idx) => {
+    const spreadY = 95 + idx * 78;
+    const distFromFrame = 175 + (idx % 2) * 55;
+    sim.radar.playerCoords[p.id] = {
+      x: targetFrameX + dir * distFromFrame,
+      y: spreadY
+    };
+  });
+
+  defenders.forEach((p, idx) => {
+    const arcAngle = ((idx + 0.5) / defenders.length - 0.5) * 2.2;
+    const depthR = sim.tactics.defense === 'tight' ? 145 : sim.tactics.defense === 'deep' ? 210 : 172;
+    sim.radar.playerCoords[p.id] = {
+      x: targetFrameX + dir * Math.cos(arcAngle) * depthR,
+      y: 250 + Math.sin(arcAngle) * depthR
+    };
+  });
+
+  const carrier = attackers[0];
+  if (carrier && sim.radar.playerCoords[carrier.id]) {
+    sim.radar.ballX = sim.radar.playerCoords[carrier.id].x;
+    sim.radar.ballY = sim.radar.playerCoords[carrier.id].y;
+    sim.radar.targetX = sim.radar.ballX;
+    sim.radar.targetY = sim.radar.ballY;
+  }
+}
+
+// 4. CORE TCHOUKBALL POSSESSION SIMULATION ENGINE (FITB RULES)
+function simulateSinglePossession() {
+  if (sim.finished) return;
+
+  sim.possessions++;
+  const atkTeam = sim.possessionTeam;
+  const defTeam = 1 - atkTeam;
+  const atkName = atkTeam === 0 ? 'HKUST Navy' : 'Red Birds';
+  const defName = defTeam === 0 ? 'HKUST Navy' : 'Red Birds';
+
+  const attackers = getTeamPlayers(atkTeam, true);
+  const defenders = getTeamPlayers(defTeam, true);
+
+  // Fatigue & Bench Recovery Tick
+  sim.players.forEach(p => {
+    if (p.onCourt) {
+      const drain = (atkTeam === 0 && sim.tactics.tempo === 'fastbreak') ? 1.45 : 0.95;
+      p.stamina = Math.max(42, p.stamina - drain * (100 / p.sta));
+    } else {
+      p.stamina = Math.min(100, p.stamina + 3.2);
+    }
+  });
+
+  // Choose target frame (Bi-Directional Attack + 3-Consecutive Frame Rule)
+  let targetFrameId = atkTeam === 0 ? 1 : 0; // Default opposite frame
+  const wantSwitch = (atkTeam === 0 && sim.tactics.switchBias === 'aggressive') ? 0.38 : 0.22;
+  if (sim.lastFrameShot === targetFrameId && sim.frameStreak >= 3) {
+    targetFrameId = 1 - targetFrameId;
+  } else if (Math.random() < wantSwitch) {
+    targetFrameId = 1 - targetFrameId;
+  }
+
+  const frameX = targetFrameId === 0 ? 64 : 936;
+  const frameY = 250;
+  const frameNormalX = targetFrameId === 0 ? 1 : -1;
+
+  // Simulate 1 to 3 passes (FITB 3-Pass Limit)
+  const desiredPasses = (atkTeam === 0 && sim.tactics.tempo === 'fastbreak')
+    ? (Math.random() < 0.65 ? 1 : 2)
+    : (atkTeam === 0 && sim.tactics.tempo === 'controlled')
+      ? (Math.random() < 0.65 ? 3 : 2)
+      : (1 + Math.floor(Math.random() * 3));
+
+  sim.passesInPoss = desiredPasses;
+  let carrier = attackers[Math.floor(Math.random() * attackers.length)];
+
+  // Check for FITB 3-Step / 3-Second Hold Turnover Fault
+  const lowTacRisk = Math.max(0.015, (92 - carrier.tac) * 0.0028);
+  const tempoRisk = (atkTeam === 0 && sim.tactics.tempo === 'fastbreak') ? 0.025 : 0.01;
+  if (Math.random() < lowTacRisk + tempoRisk) {
+    const faultType = Math.random() < 0.55 ? '4th Step Traveling Violation (>3 Steps)' : '3-Second Ball Hold Violation';
+    carrier.box.faults++;
+    sim.stats.faults[atkTeam]++;
+    sim.scores[defTeam]++;
+    sim.possessionTeam = defTeam;
+    advanceMatchClock(11);
+    logCommentary(`⚠️ <strong>${carrier.name}</strong> (${atkName}) called for <strong>${faultType}</strong>! +1 ${defName}.`, 'fault');
+    setLiveBanner(`FITB FAULT: ${faultType.toUpperCase()}`);
+    renderLineupPanels();
+    updateAllUI();
+    return;
+  }
+
+  // Select Shooter & Shot Type (Standard vs 0° Zero-Degree Baseline vs 120° Reverse Over-Zone)
+  const wingers = attackers.filter(p => p.primary.includes('Wing'));
+  let shotType = 'standard'; // 'standard' | 'zero' | 'reverse120'
+  let shooter = attackers[Math.floor(Math.random() * attackers.length)];
+
+  if (atkTeam === 0) {
+    if (sim.tactics.angle === 'zero' && wingers.length > 0 && Math.random() < 0.68) {
+      shotType = 'zero';
+      shooter = wingers[Math.floor(Math.random() * wingers.length)];
+    } else if (sim.tactics.angle === 'reverse120' && wingers.length > 0 && Math.random() < 0.62) {
+      shotType = 'reverse120';
+      shooter = wingers[Math.floor(Math.random() * wingers.length)];
+    } else if (wingers.length > 0 && Math.random() < 0.28) {
+      shotType = Math.random() < 0.55 ? 'zero' : 'reverse120';
+      shooter = wingers[Math.floor(Math.random() * wingers.length)];
+    }
+  } else if (wingers.length > 0 && Math.random() < 0.32) {
+    shotType = Math.random() < 0.55 ? 'zero' : 'reverse120';
+    shooter = wingers[Math.floor(Math.random() * wingers.length)];
+  }
+
+  // Update Frame Streak
+  if (sim.lastFrameShot === targetFrameId) {
+    sim.frameStreak++;
+  } else {
+    sim.lastFrameShot = targetFrameId;
+    sim.frameStreak = 1;
+  }
+
+  shooter.box.shots++;
+  sim.stats.shots[atkTeam]++;
+
+  // Compute Shot Coordinates on Tactical Radar
+  let shotOriginX, shotOriginY;
+  const topSide = Math.random() < 0.5;
+  if (shotType === 'zero') {
+    shotOriginX = frameX + frameNormalX * 22;
+    shotOriginY = topSide ? 68 : 432;
+  } else if (shotType === 'reverse120') {
+    shotOriginX = frameX - frameNormalX * 18; // Leaping across D-zone past frame plane
+    shotOriginY = topSide ? 92 : 408;
+  } else {
+    shotOriginX = frameX + frameNormalX * 142;
+    shotOriginY = 150 + Math.random() * 200;
+  }
+  sim.radar.playerCoords[shooter.id] = { x: shotOriginX, y: shotOriginY };
+
+  // Check for Forbidden Zone Landing / Rim Miss Fault
+  const fatiguePenalty = (100 - shooter.stamina) * 0.14;
+  const timeoutBonus = (atkTeam === 0 && sim.timeoutBoostPlays > 0) ? 8 : 0;
+  if (atkTeam === 0 && sim.timeoutBoostPlays > 0) sim.timeoutBoostPlays--;
+
+  const effectiveSho = shooter.sho + (shooter.form * 1.5) + timeoutBonus - fatiguePenalty;
+  const missProb = clamp((104 - effectiveSho) * 0.0045 + (shotType === 'reverse120' ? 0.04 : 0), 0.04, 0.24);
+
+  if (Math.random() < missProb) {
+    const faultReason = shotType === 'reverse120'
+      ? 'touched down inside the 3m Forbidden Zone before releasing!'
+      : 'struck the metal frame rim!';
+    shooter.box.faults++;
+    sim.stats.faults[atkTeam]++;
+    sim.scores[defTeam]++;
+    sim.possessionTeam = defTeam;
+    sim.radar.targetX = frameX;
+    sim.radar.targetY = frameY + (topSide ? -44 : 44);
+    advanceMatchClock(13);
+    logCommentary(`❌ <strong>${shooter.name}</strong> (${atkName}) ${faultReason} +1 ${defName}.`, 'fault');
+    setLiveBanner(`${shooter.name.toUpperCase()} FAULT • +1 ${defName.toUpperCase()}`);
+    renderLineupPanels();
+    updateAllUI();
+    return;
+  }
+
+  // Ball hits frame net! Compute Rebound Landing & Defensive Catch Probability
+  let reboundX, reboundY;
+  if (shotType === 'zero') {
+    reboundX = frameX + frameNormalX * (155 + Math.random() * 75);
+    reboundY = topSide ? (345 + Math.random() * 85) : (70 + Math.random() * 85);
+  } else if (shotType === 'reverse120') {
+    reboundX = frameX + frameNormalX * (185 + Math.random() * 90);
+    reboundY = topSide ? (330 + Math.random() * 95) : (75 + Math.random() * 95);
+  } else {
+    reboundX = frameX + frameNormalX * (165 + Math.random() * 140);
+    reboundY = 95 + Math.random() * 310;
+  }
+
+  sim.radar.ballX = frameX;
+  sim.radar.ballY = frameY;
+  sim.radar.targetX = reboundX;
+  sim.radar.targetY = reboundY;
+  sim.radar.landingRing = { x: reboundX, y: reboundY, caught: false };
+
+  // Defenders attempt crescent rebound catch
+  defenders.sort((a, b) => b.def - a.def);
+  const primaryDefender = defenders[0];
+  let defAlignmentBonus = 0;
+  if (defTeam === 0) {
+    if (sim.tactics.defense === 'tight' && shotType === 'zero') defAlignmentBonus = 7;
+    if (sim.tactics.defense === 'deep' && shotType === 'standard') defAlignmentBonus = 6;
+  }
+
+  const angleDifficulty = shotType === 'reverse120' ? 14 : shotType === 'zero' ? 10 : 0;
+  const catchChance = clamp(
+    0.34 + ((primaryDefender.def + defAlignmentBonus - effectiveSho) * 0.0085) - (angleDifficulty * 0.008),
+    0.16,
+    0.58
+  );
+
+  advanceMatchClock(14);
+
+  if (Math.random() < catchChance) {
+    // CLEAN DEFENSIVE REBOUND CATCH -> IMMEDIATE TURNOVER!
+    primaryDefender.box.catches++;
+    sim.stats.catches[defTeam]++;
+    sim.possessionTeam = defTeam;
+    sim.passesInPoss = 0;
+    sim.radar.landingRing.caught = true;
+    sim.radar.playerCoords[primaryDefender.id] = { x: reboundX, y: reboundY };
+
+    const shotDesc = shotType === 'zero' ? '0° baseline laser' : shotType === 'reverse120' ? '120° reverse over-zone shot' : 'frame smash';
+    logCommentary(`🧤 <strong>${primaryDefender.name}</strong> (${defName}) dives to catch <strong>${shooter.name}</strong>'s ${shotDesc}! Turnover to ${defName}.`, 'catch');
+    setLiveBanner(`DIVING REBOUND CATCH BY ${primaryDefender.name.toUpperCase()}!`);
+  } else {
+    // BALL BOUNCES ON S.H. HO HARDWOOD -> +1 POINT!
+    shooter.box.pts++;
+    sim.scores[atkTeam]++;
+    if (shotType === 'zero') {
+      shooter.box.zeroDeg++;
+      sim.stats.zeroDeg[atkTeam]++;
+    } else if (shotType === 'reverse120') {
+      shooter.box.rev120++;
+      sim.stats.reverse120[atkTeam]++;
+    }
+
+    const shotTag = shotType === 'zero'
+      ? '<span class="text-cyan-300 font-bold">[0° ZERO-DEGREE SHOT]</span>'
+      : shotType === 'reverse120'
+        ? '<span class="text-purple-300 font-bold">[120° REVERSE OVER-ZONE]</span>'
+        : '<span class="text-amber-300 font-bold">[JUMP SHOT]</span>';
+
+    logCommentary(`🔥 <strong>${shooter.name}</strong> (${atkName}) scores ${shotTag} off the ${targetFrameId === 0 ? 'West' : 'East'} frame! (+1 ${atkName})`, 'score');
+    setLiveBanner(`+1 ${atkName.toUpperCase()} • ${shooter.name.toUpperCase()} SCORES!`);
+
+    // Opponent restarts from baseline
+    sim.possessionTeam = defTeam;
+    sim.passesInPoss = 0;
+  }
+
+  renderLineupPanels();
+  updateAllUI();
+}
+
+function advanceMatchClock(sec) {
+  sim.periodSeconds -= sec;
+  if (sim.periodSeconds <= 0) {
+    if (sim.period < 3) {
+      sim.period++;
+      sim.periodSeconds = 900;
+      logCommentary(`⏱️ <strong>End of Period ${sim.period - 1}!</strong> Teams switch ends at S.H. Ho Sports Hall.`, 'info');
+    } else if (sim.scores[0] === sim.scores[1]) {
+      sim.periodSeconds = 180;
+      logCommentary(`⚡ <strong>OVERTIME!</strong> Tied at ${sim.scores[0]}-${sim.scores[1]}! Sudden-momentum 3-minute extra period.`, 'info');
+    } else {
+      sim.periodSeconds = 0;
+      sim.finished = true;
+      sim.running = false;
+      const winner = sim.scores[0] > sim.scores[1] ? 'HKUST NAVY' : 'RED BIRDS';
+      logCommentary(`🏆 <strong>FULL TIME AT S.H. HO SPORTS HALL!</strong> ${winner} win ${sim.scores[0]}–${sim.scores[1]}!`, 'score');
+      setLiveBanner(`FINAL: ${winner} WIN ${sim.scores[0]} - ${sim.scores[1]}`);
+      document.getElementById('btnPlayPause').textContent = '🏁 Match Finished';
+      openBoxScoreModal();
+    }
+  }
+}
+
+// 5. UI RENDERING & TACTICAL RADAR CANVAS
+function formatClock(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function setLiveBanner(text) {
+  const el = document.getElementById('livePlayOverlay');
+  if (el) el.textContent = text;
+}
+
+function logCommentary(html, type = 'info') {
+  const feed = document.getElementById('commentaryFeed');
+  if (!feed) return;
+  const styles = {
+    score: 'bg-emerald-950/50 border-emerald-500/40 text-slate-100',
+    catch: 'bg-amber-950/40 border-amber-400/40 text-slate-100',
+    fault: 'bg-rose-950/50 border-rose-500/40 text-slate-100',
+    info:  'bg-slate-900/85 border-slate-700 text-slate-200'
+  };
+  const item = document.createElement('div');
+  item.className = `p-2 rounded-lg border ${styles[type] || styles.info}`;
+  item.innerHTML = `<span class="font-sport text-[10px] text-slate-400 mr-1.5">[P${sim.period} ${formatClock(sim.periodSeconds)}]</span>${html}`;
+  feed.prepend(item);
+  while (feed.children.length > 45) {
+    feed.removeChild(feed.lastChild);
+  }
+}
+
+function updateAllUI() {
+  document.getElementById('scoreNavy').textContent = sim.scores[0];
+  document.getElementById('scoreRed').textContent = sim.scores[1];
+  document.getElementById('matchPeriodBadge').textContent = sim.finished ? 'FINAL' : `PERIOD ${sim.period}/3`;
+  document.getElementById('matchClock').textContent = formatClock(sim.periodSeconds);
+
+  const possEl = document.getElementById('hudPoss');
+  possEl.textContent = sim.possessionTeam === 0 ? 'HKUST NAVY' : 'RED BIRDS';
+  possEl.className = sim.possessionTeam === 0 ? 'font-sport font-bold text-amber-300' : 'font-sport font-bold text-rose-300';
+
+  document.getElementById('hudPasses').textContent = `${sim.passesInPoss}/3`;
+  document.getElementById('hudFrameStreak').textContent = `${sim.frameStreak}/3`;
+  document.getElementById('possessionCountBadge').textContent = `${sim.possessions} Possessions`;
+  document.getElementById('timeoutsLeft').textContent = sim.timeoutsLeft;
+
+  // Live Analytics Bars
+  const s0 = sim.stats.shots[0], s1 = sim.stats.shots[1], sTot = Math.max(1, s0 + s1);
+  document.getElementById('statShotsNavy').textContent = s0;
+  document.getElementById('statShotsRed').textContent = s1;
+  document.getElementById('barShotsNavy').style.width = `${(s0 / sTot) * 100}%`;
+  document.getElementById('barShotsRed').style.width = `${(s1 / sTot) * 100}%`;
+
+  const c0 = sim.stats.catches[0], c1 = sim.stats.catches[1], cTot = Math.max(1, c0 + c1);
+  document.getElementById('statCatchesNavy').textContent = c0;
+  document.getElementById('statCatchesRed').textContent = c1;
+  document.getElementById('barCatchesNavy').style.width = `${(c0 / cTot) * 100}%`;
+  document.getElementById('barCatchesRed').style.width = `${(c1 / cTot) * 100}%`;
+
+  document.getElementById('statZeroNavy').textContent = sim.stats.zeroDeg[0];
+  document.getElementById('statZeroRed').textContent = sim.stats.zeroDeg[1];
+  document.getElementById('statRevNavy').textContent = sim.stats.reverse120[0];
+  document.getElementById('statRevRed').textContent = sim.stats.reverse120[1];
+  document.getElementById('statFaultsNavy').textContent = sim.stats.faults[0];
+  document.getElementById('statFaultsRed').textContent = sim.stats.faults[1];
+}
+
+function renderLineupPanels() {
+  const activeContainer = document.getElementById('activeLineupList');
+  const benchContainer = document.getElementById('benchLineupList');
+  if (!activeContainer || !benchContainer) return;
+
+  const navyAll = sim.players.filter(p => p.team === 0);
+  const onCourt = navyAll.filter(p => p.onCourt);
+  const bench = navyAll.filter(p => !p.onCourt);
+
+  activeContainer.innerHTML = onCourt.map(p => {
+    const isSelected = sim.selectedSubOutId === p.id;
+    const staColor = p.stamina > 70 ? 'bg-emerald-400' : p.stamina > 52 ? 'bg-amber-400' : 'bg-rose-500';
+    return `
+      <div data-subout="${p.id}" class="sub-out-card cursor-pointer flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition ${isSelected ? 'bg-amber-400/20 border-amber-400' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'}">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-[#003366] border border-amber-400/70 text-[10px] font-sport font-bold flex items-center justify-center text-amber-300">${p.jersey}</span>
+          <div>
+            <div class="text-xs font-bold text-white leading-none">${p.name} <span class="text-[10px] font-normal text-cyan-300">(${p.primary})</span></div>
+            <div class="text-[10px] text-slate-400 mt-0.5">OVR ${p.matchOvr} • PTS ${p.box.pts} • CATCH ${p.box.catches}</div>
+          </div>
+        </div>
+        <div class="flex flex-col items-end">
+          <span class="text-[10px] font-sport font-bold text-slate-300">${Math.round(p.stamina)}% STA</span>
+          <div class="w-12 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+            <div class="${staColor} h-full" style="width: ${p.stamina}%"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  benchContainer.innerHTML = bench.map(p => {
+    const canSub = Boolean(sim.selectedSubOutId);
+    return `
+      <div data-subin="${p.id}" class="sub-in-card ${canSub ? 'cursor-pointer border-cyan-400/60 bg-cyan-950/30 hover:bg-cyan-900/40' : 'opacity-80 bg-slate-900/75 border-slate-800'} px-2 py-1.5 rounded-xl border transition">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-200">#${p.jersey} ${p.name}</span>
+          <span class="text-[10px] font-sport font-bold text-amber-300">${p.matchOvr}</span>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-slate-400 mt-0.5">
+          <span>${p.primary}</span>
+          <span class="text-emerald-300">${Math.round(p.stamina)}%</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  activeContainer.querySelectorAll('.sub-out-card').forEach(el => {
+    el.addEventListener('click', () => {
+      sim.selectedSubOutId = sim.selectedSubOutId === el.dataset.subout ? null : el.dataset.subout;
+      document.getElementById('subStatusPill').textContent = sim.selectedSubOutId ? 'Select Bench Sub ↓' : 'Ready';
+      renderLineupPanels();
+    });
+  });
+
+  benchContainer.querySelectorAll('.sub-in-card').forEach(el => {
+    el.addEventListener('click', () => {
+      if (!sim.selectedSubOutId) return;
+      const outP = sim.players.find(p => p.id === sim.selectedSubOutId);
+      const inP = sim.players.find(p => p.id === el.dataset.subin);
+      if (outP && inP) {
+        outP.onCourt = false;
+        inP.onCourt = true;
+        sim.radar.playerCoords[inP.id] = { ...(sim.radar.playerCoords[outP.id] || { x: 300, y: 250 }) };
+        sim.selectedSubOutId = null;
+        document.getElementById('subStatusPill').textContent = 'Subbed!';
+        logCommentary(`🔄 <strong>HKUST Navy Substitution:</strong> <strong>${inP.name}</strong> (${inP.primary}) enters for <strong>${outP.name}</strong>.`, 'info');
+        renderLineupPanels();
+      }
+    });
+  });
+}
+
+function openBoxScoreModal() {
+  const tbody = document.getElementById('boxScoreTableBody');
+  const sorted = [...sim.players].sort((a, b) => a.team - b.team || b.box.pts - a.box.pts || b.matchOvr - a.matchOvr);
+  tbody.innerHTML = sorted.map(p => `
+    <tr class="hover:bg-slate-900/70">
+      <td class="py-2 px-3 font-sport font-bold ${p.team === 0 ? 'text-amber-300' : 'text-rose-400'}">${p.team === 0 ? 'HKUST NAVY' : 'RED BIRDS'}</td>
+      <td class="py-2 px-3 font-bold text-white">#${p.jersey} ${p.name} ${p.onCourt ? '<span class="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 ml-1">COURT</span>' : ''}</td>
+      <td class="py-2 px-2 text-cyan-300">${p.primary}</td>
+      <td class="py-2 px-2 text-slate-400">${p.secondary}</td>
+      <td class="py-2 px-2 text-center">${p.hand}</td>
+      <td class="py-2 px-2 text-center font-sport font-bold text-amber-300">${p.matchOvr}</td>
+      <td class="py-2 px-2 text-center font-sport text-slate-300">${p.sho} / ${p.def} / ${p.tac}</td>
+      <td class="py-2 px-2 text-center font-sport">${Math.round(p.stamina)}%</td>
+      <td class="py-2 px-2 text-center font-sport font-extrabold text-emerald-400">${p.box.pts}</td>
+      <td class="py-2 px-2 text-center font-sport text-cyan-300">${p.box.zeroDeg} / ${p.box.rev120}</td>
+      <td class="py-2 px-2 text-center font-sport text-amber-300">${p.box.catches}</td>
+      <td class="py-2 px-2 text-center font-sport text-rose-400">${p.box.faults}</td>
+    </tr>
+  `).join('');
+  document.getElementById('boxScoreModal').classList.remove('hidden');
+}
+
+// Tactical Radar Canvas Renderer
+const radarCanvas = document.getElementById('tacticalCanvas');
+const rctx = radarCanvas.getContext('2d');
+
+function drawTacticalRadar() {
+  const W = 1000, H = 500;
+  if (radarCanvas.width !== W || radarCanvas.height !== H) {
+    radarCanvas.width = W;
+    radarCanvas.height = H;
+  }
+
+  // Smoothly interpolate ball position
+  sim.radar.ballX += (sim.radar.targetX - sim.radar.ballX) * 0.14;
+  sim.radar.ballY += (sim.radar.targetY - sim.radar.ballY) * 0.14;
+
+  // 1. Arena Navy Surround & S.H. Ho Hardwood Floor
+  rctx.fillStyle = '#040d21';
+  rctx.fillRect(0, 0, W, H);
+
+  rctx.fillStyle = '#c88d55';
+  rctx.fillRect(64, 42, W - 128, H - 84);
+
+  // Subtle wood planks
+  rctx.fillStyle = 'rgba(92, 48, 12, 0.08)';
+  for (let y = 42; y < H - 42; y += 14) {
+    rctx.fillRect(64, y, W - 128, 1);
+  }
+
+  // 2. Center HKUST Sundial Watermark
+  rctx.save();
+  rctx.translate(W / 2, H / 2);
+  rctx.strokeStyle = 'rgba(0, 51, 102, 0.35)';
+  rctx.lineWidth = 3;
+  rctx.beginPath();
+  rctx.arc(0, 0, 66, 0, Math.PI * 2);
+  rctx.stroke();
+  rctx.fillStyle = 'rgba(0, 51, 102, 0.45)';
+  rctx.font = 'bold 18px "Oswald", sans-serif';
+  rctx.textAlign = 'center';
+  rctx.textBaseline = 'middle';
+  rctx.fillText('HKUST', 0, -6);
+  rctx.font = 'bold 10px "Chakra Petch", sans-serif';
+  rctx.fillText('S.H. HO SPORTS HALL', 0, 10);
+  rctx.restore();
+
+  // 3. Official 3m Forbidden Zones (D-Zones) & Frames
+  const frames = [
+    { x: 64, y: 250, dir: 1 },
+    { x: W - 64, y: 250, dir: -1 }
+  ];
+  frames.forEach(f => {
+    rctx.save();
+    rctx.beginPath();
+    if (f.dir === 1) rctx.arc(f.x, f.y, 125, -Math.PI / 2, Math.PI / 2);
+    else rctx.arc(f.x, f.y, 125, Math.PI / 2, -Math.PI / 2);
+    rctx.closePath();
+    rctx.fillStyle = 'rgba(225, 29, 72, 0.24)';
+    rctx.fill();
+    rctx.lineWidth = 3;
+    rctx.strokeStyle = '#ffffff';
+    rctx.stroke();
+
+    // Frame Board
+    rctx.fillStyle = '#fbbf24';
+    rctx.fillRect(f.x - 5, f.y - 32, 10, 64);
+    rctx.restore();
+  });
+
+  // Court Lines
+  rctx.strokeStyle = '#ffffff';
+  rctx.lineWidth = 3.5;
+  rctx.strokeRect(64, 42, W - 128, H - 84);
+  rctx.beginPath();
+  rctx.setLineDash([10, 8]);
+  rctx.moveTo(W / 2, 42);
+  rctx.lineTo(W / 2, H - 42);
+  rctx.stroke();
+  rctx.setLineDash([]);
+
+  // 4. Rebound Landing Ring
+  if (sim.radar.landingRing) {
+    const lr = sim.radar.landingRing;
+    rctx.save();
+    rctx.beginPath();
+    rctx.arc(lr.x, lr.y, 22, 0, Math.PI * 2);
+    rctx.fillStyle = lr.caught ? 'rgba(251, 191, 36, 0.28)' : 'rgba(52, 211, 153, 0.28)';
+    rctx.fill();
+    rctx.lineWidth = 2.5;
+    rctx.strokeStyle = lr.caught ? '#fbbf24' : '#34d399';
+    rctx.stroke();
+    rctx.restore();
+  }
+
+  // 5. Trajectory Line
+  rctx.save();
+  rctx.strokeStyle = 'rgba(34, 211, 238, 0.75)';
+  rctx.lineWidth = 2.5;
+  rctx.setLineDash([6, 4]);
+  rctx.beginPath();
+  rctx.moveTo(sim.radar.ballX, sim.radar.ballY);
+  rctx.lineTo(sim.radar.targetX, sim.radar.targetY);
+  rctx.stroke();
+  rctx.restore();
+
+  // 6. On-Court Players (5 Navy vs 5 Red Birds)
+  sim.players.filter(p => p.onCourt).forEach(p => {
+    const pos = sim.radar.playerCoords[p.id] || { x: 500, y: 250 };
+    rctx.save();
+    rctx.fillStyle = p.team === 0 ? '#003366' : '#e11d48';
+    rctx.strokeStyle = p.team === 0 ? '#fbbf24' : '#fecdd3';
+    rctx.lineWidth = 2.5;
+    rctx.beginPath();
+    rctx.arc(pos.x, pos.y, 15, 0, Math.PI * 2);
+    rctx.fill();
+    rctx.stroke();
+
+    rctx.fillStyle = '#ffffff';
+    rctx.font = 'bold 11px "Oswald", sans-serif';
+    rctx.textAlign = 'center';
+    rctx.textBaseline = 'middle';
+    rctx.fillText(p.jersey, pos.x, pos.y);
+
+    rctx.font = 'bold 10px "Chakra Petch", sans-serif';
+    rctx.fillStyle = '#030b1a';
+    rctx.fillText(p.name, pos.x, pos.y - 21);
+    rctx.restore();
+  });
+
+  // 7. Tchoukball
+  rctx.save();
+  rctx.fillStyle = '#ffffff';
+  rctx.strokeStyle = '#030b1a';
+  rctx.lineWidth = 2;
+  rctx.beginPath();
+  rctx.arc(sim.radar.ballX, sim.radar.ballY, 7.5, 0, Math.PI * 2);
+  rctx.fill();
+  rctx.stroke();
+  rctx.restore();
+
+  requestAnimationFrame(drawTacticalRadar);
+}
+
+// 6. SIMULATION TIMER & UI EVENT LISTENERS
+let simAccumulator = 0;
+let lastTick = 0;
+
+function simLoop(ts) {
+  if (!lastTick) lastTick = ts;
+  const dt = (ts - lastTick) / 1000;
+  lastTick = ts;
+
+  if (sim.running && !sim.finished) {
+    simAccumulator += dt * sim.speed;
+    const stepInterval = 1.35; // 1 possession every 1.35s at 1x speed
+    while (simAccumulator >= stepInterval && !sim.finished) {
+      simAccumulator -= stepInterval;
+      simulateSinglePossession();
+    }
+  }
+  requestAnimationFrame(simLoop);
+}
+
+document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+  if (sim.finished) return;
+  sim.running = !sim.running;
+  e.currentTarget.textContent = sim.running ? '⏸ Pause Sim' : '▶ Resume Sim';
+  e.currentTarget.className = sim.running
+    ? 'px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-sport font-bold text-xs sm:text-sm transition shadow'
+    : 'px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-sport font-bold text-xs sm:text-sm transition shadow';
+});
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.speed-btn').forEach(b => {
+      b.classList.remove('bg-amber-400', 'text-slate-950');
+      b.classList.add('text-slate-300');
+    });
+    btn.classList.add('bg-amber-400', 'text-slate-950');
+    btn.classList.remove('text-slate-300');
+    sim.speed = parseInt(btn.dataset.speed, 10);
+  });
+});
+
+document.getElementById('btnInstantSim').addEventListener('click', () => {
+  if (sim.finished) return;
+  let guard = 0;
+  while (!sim.finished && guard < 400) {
+    simulateSinglePossession();
+    guard++;
+  }
+});
+
+document.getElementById('btnResetMatch').addEventListener('click', () => {
+  initMatchState();
+  const btn = document.getElementById('btnPlayPause');
+  btn.textContent = '▶ Start Sim';
+  btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-sport font-bold text-xs sm:text-sm transition shadow';
+});
+
+document.getElementById('btnTimeout').addEventListener('click', () => {
+  if (sim.timeoutsLeft <= 0 || sim.finished) return;
+  sim.timeoutsLeft--;
+  sim.timeoutBoostPlays = 4;
+  sim.players.filter(p => p.team === 0 && p.onCourt).forEach(p => {
+    p.stamina = Math.min(100, p.stamina + 14);
+  });
+  logCommentary(`⏱️ <strong>HKUST Navy Timeout!</strong> Coach adjusts wing angles (+8 SHO & +14% Stamina for next 4 attacks).`, 'info');
+  setLiveBanner('TIMEOUT BOOST ACTIVE (+8 SHO / +14% STA)');
+  renderLineupPanels();
+  updateAllUI();
+});
+
+document.querySelectorAll('.tactic-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.tactic;
+    document.querySelectorAll(`.tactic-btn[data-tactic="${group}"]`).forEach(b => {
+      b.classList.remove('active-tactic', 'bg-amber-400', 'text-slate-950', 'border-amber-300');
+      b.classList.add('bg-slate-900', 'border-slate-700');
+    });
+    btn.classList.add('active-tactic', 'bg-amber-400', 'text-slate-950', 'border-amber-300');
+    btn.classList.remove('bg-slate-900', 'border-slate-700');
+    sim.tactics[group] = btn.dataset.val;
+  });
+});
+
+document.getElementById('btnViewFullRoster').addEventListener('click', openBoxScoreModal);
+document.getElementById('btnCloseBoxScore').addEventListener('click', () => {
+  document.getElementById('boxScoreModal').classList.add('hidden');
+});
+
+document.getElementById('btnOpenRules').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.remove('hidden');
+});
+document.getElementById('btnCloseRules').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.add('hidden');
+});
+
+// Boot Simulator
+window.onload = function () {
+  initMatchState();
+  requestAnimationFrame(drawTacticalRadar);
+  requestAnimationFrame(simLoop);
+};
+</script>
+</body>
+</html>

@@ -1,2 +1,2 @@
-# tchoukball_
+# tchoukball
 a game that help familiarizing with the rules of tchoukball ... 

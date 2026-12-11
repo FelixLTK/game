@@ -1,2 +1,2 @@
-# tchoukball-arena
-A browser-based Tchoukball Pro Arena game with solo AI and local 2-player modes.
+# tchoukball_
+a game that help familiarizing with the rules of tchoukball ... 

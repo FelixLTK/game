@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crown & Hex: Realm of Aethelgard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mahogany-dark: #1c110a;
+            --mahogany-mid: #2d1b10;
+            --brass-gold: #d4af37;
+            --brass-bright: #f3d06b;
+            --parchment: #f4ebd8;
+            --parchment-dark: #e2d1b3;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #2b1a10 0%, #160c07 70%, #0d0704 100%);
+            color: #f3ead8;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-lore {
+            font-family: 'Crimson Pro', serif;
+        }
+
+        /* Tabletop Wood & Brass Panel Styling */
+        .board-panel {
+            background: linear-gradient(165deg, rgba(44, 27, 17, 0.95) 0%, rgba(26, 15, 9, 0.97) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.38);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 230, 160, 0.12);
+            backdrop-filter: blur(8px);
+        }
+
+        .parchment-card {
+            background: linear-gradient(180deg, #f7efe0 0%, #e7d8bc 100%);
+            color: #2a1a10;
+            border: 2px solid #b8923a;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(160, 120, 60, 0.25);
+        }
+
+        .btn-brass {
+            background: linear-gradient(180deg, #5a3d1e 0%, #3a2510 100%);
+            border: 1px solid #d4af37;
+            color: #fce9a8;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 180, 0.25);
+            transition: all 0.16s ease;
+        }
+        .btn-brass:hover:not(:disabled) {
+            background: linear-gradient(180deg, #734e26 0%, #4b3116 100%);
+            border-color: #f5d77f;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+        }
+        .btn-brass:active:not(:disabled) {
+            transform: translateY(0px);
+        }
+        .btn-brass:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .btn-crimson {
+            background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+            border: 1px solid #f87171;
+            color: #fee2e2;
+            transition: all 0.16s ease;
+        }
+        .btn-crimson:hover:not(:disabled) {
+            background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Hex SVG Interactive Styling */
+        .hex-group {
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+        .hex-group:hover .hex-poly {
+            filter: brightness(1.14);
+        }
+
+        @keyframes pulseSelect {
+            0%, 100% { stroke-opacity: 0.95; stroke-width: 3.5; }
+            50% { stroke-opacity: 0.45; stroke-width: 2; }
+        }
+        .hex-selected-ring {
+            animation: pulseSelect 1.5s infinite ease-in-out;
+        }
+
+        @keyframes floatToken {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2.5px); }
+        }
+        .unit-token-active {
+            animation: floatToken 2.2s infinite ease-in-out;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(20, 12, 7, 0.6); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.4); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.75); }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- ==================== TOP GILDED HEADER BAR ==================== -->
+    <header class="board-panel border-x-0 border-t-0 px-3 sm:px-6 py-2.5 z-20 sticky top-0">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Title & Turn Info -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/30 to-amber-900/50 border border-amber-400/60 flex items-center justify-center shadow-inner">
+                    <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/>
+                        <path d="M8 14l1.5-5 2.5 3 2.5-3L16 14H8z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display text-base sm:text-lg font-black tracking-wider text-amber-300">CROWN & HEX</h1>
+                        <span id="hdr-turn-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-200">Turn 1</span>
+                    </div>
+                    <p id="hdr-subtitle" class="text-[11px] text-amber-200/70 hidden sm:block">Realm of Aethelgard — Tactical Hex Board Game</p>
+                </div>
+            </div>
+
+            <!-- Active Turn Banner & Resource HUD (Shown In-Game) -->
+            <div id="in-game-hud" class="hidden flex flex-wrap items-center gap-2 sm:gap-4">
+                <!-- Active Player Indicator -->
+                <div id="active-player-pill" class="flex items-center gap-2 px-3 py-1 rounded-xl bg-stone-950/90 border border-amber-500/50">
+                    <span id="active-player-dot" class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                    <span id="active-player-name" class="font-display text-xs sm:text-sm font-bold text-amber-200">Player 1</span>
+                </div>
+
+                <!-- Action Points (AP) -->
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-950/80 border border-amber-400/50" title="Action Points remaining this turn">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">AP</span>
+                    <div id="ap-pips" class="flex items-center gap-1">
+                        <!-- AP orbs injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Resources: Gold, Timber, Ore & VP -->
+                <div class="flex items-center gap-2 sm:gap-3 px-3 py-1 rounded-xl bg-stone-950/85 border border-stone-700/80 text-xs">
+                    <div class="flex items-center gap-1" title="Gold (Income per turn)">
+                        <span>🪙</span>
+                        <span id="res-gold" class="font-bold text-amber-300">6</span>
+                        <span id="inc-gold" class="text-[10px] text-emerald-400">(+3)</span>
+                    </div>
+                    <div class="flex items-center gap-1" title="Timber (Income per turn)">
+                        <span>🪵</span>
+                        <span id="res-timber" class="font-bold text-orange-300">4</span>
+                        <span id="inc-timber" class="text-[10px] text-emerald-400">(+2)</span>
+                    </div>
+                    <div class="flex items-center gap-1" title="Ore (Income per turn)">
+                        <span>⛏️</span>
+                        <span id="res-ore" class="font-bold text-sky-300">3</span>
+                        <span id="inc-ore" class="text-[10px] text-emerald-400">(+1)</span>
+                    </div>
+                    <div class="h-3.5 w-[1px] bg-stone-700"></div>
+                    <div class="flex items-center gap-1" title="Victory Points (25 VP for Hegemony Victory)">
+                        <span>👑</span>
+                        <span id="res-vp" class="font-bold text-yellow-200">2</span>
+                        <span class="text-[10px] text-stone-400">/25 VP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Utility Controls -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-fog-toggle" onclick="toggleFogOfWar()" class="hidden px-2.5 py-1.5 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-500/30 text-xs font-medium text-amber-200 transition" title="Toggle Fog of War">
+                    👁️ <span class="hidden md:inline">Fog: Off</span>
+                </button>
+                <button onclick="toggleTechModal()" id="btn-tech-tree" class="hidden px-2.5 py-1.5 rounded-lg btn-brass text-xs font-bold flex items-center gap-1">
+                    <span>📜</span>
+                    <span>Tech Tree</span>
+                    <span id="tech-tier-badge" class="ml-0.5 px-1.5 py-0.2 rounded bg-amber-950 text-[10px] text-amber-300">T0/4</span>
+                </button>
+                <button onclick="toggleRulesModal()" class="px-2.5 py-1.5 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-500/30 text-xs font-medium text-amber-200 transition" title="Rules & Strategy Guide">
+                    📖 <span class="hidden sm:inline">Rules</span>
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-500/30 text-xs text-amber-200 transition" title="Toggle Sound Effects">
+                    🔊
+                </button>
+                <button id="btn-menu" onclick="returnToLobby()" class="hidden px-2.5 py-1.5 rounded-lg bg-stone-900/90 hover:bg-red-950/80 border border-stone-700 hover:border-red-500/50 text-xs text-stone-300 transition" title="Return to Setup Lobby">
+                    ⌂
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-grow flex flex-col max-w-[1440px] w-full mx-auto px-2 sm:px-5 py-3 gap-3">
+
+        <!-- ==================== 1. SETUP & FACTION LOBBY ==================== -->
+        <section id="lobby-screen" class="my-auto max-w-4xl w-full mx-auto board-panel rounded-2xl p-5 sm:p-8">
+            <div class="text-center border-b border-amber-500/25 pb-5 mb-6">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/40 text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-2">
+                    ⚔️ Hexagonal Strategy & Territory Control
+                </div>
+                <h2 class="font-display text-2xl sm:text-4xl font-black text-amber-200 tracking-wide">CROWN & HEX: REALM OF AETHELGARD</h2>
+                <p class="font-lore italic text-base sm:text-lg text-amber-100/80 mt-1">Command asymmetric realms, secure vital resources, outflank rivals, and claim the Sovereign Throne.</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Game Mode & Difficulty -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">1. Select Game Mode</label>
+                        <div class="grid grid-cols-2 gap-2.5" id="mode-selector">
+                            <button type="button" onclick="selectMode('AI')" data-mode="AI" class="mode-btn p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-left transition">
+                                <div class="font-display font-bold text-sm text-amber-200">🤖 Vs. Tactical AI</div>
+                                <div class="text-[11px] text-amber-100/70 mt-0.5">Challenge an intelligent hex strategist</div>
+                            </button>
+                            <button type="button" onclick="selectMode('PVP')" data-mode="PVP" class="mode-btn p-3 rounded-xl border border-stone-700 bg-stone-950/60 hover:border-amber-400/50 text-left transition">
+                                <div class="font-display font-bold text-sm text-stone-200">👥 2P Pass & Play</div>
+                                <div class="text-[11px] text-stone-400 mt-0.5">Local tabletop duel on one device</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ai-diff-box">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">2. AI Commander Difficulty</label>
+                        <div class="grid grid-cols-3 gap-2" id="diff-selector">
+                            <button type="button" onclick="selectDifficulty('EASY')" data-diff="EASY" class="diff-btn py-2.5 px-2 rounded-xl border border-stone-700 bg-stone-950/60 text-center transition">
+                                <div class="font-bold text-xs text-stone-200">Squire</div>
+                                <div class="text-[10px] text-stone-400">Relaxed</div>
+                            </button>
+                            <button type="button" onclick="selectDifficulty('NORMAL')" data-diff="NORMAL" class="diff-btn py-2.5 px-2 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-center transition">
+                                <div class="font-bold text-xs text-amber-300">Marshal</div>
+                                <div class="text-[10px] text-amber-100/75">Balanced</div>
+                            </button>
+                            <button type="button" onclick="selectDifficulty('HARD')" data-diff="HARD" class="diff-btn py-2.5 px-2 rounded-xl border border-stone-700 bg-stone-950/60 text-center transition">
+                                <div class="font-bold text-xs text-stone-200">Grandmaster</div>
+                                <div class="text-[10px] text-stone-400">Ruthless</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Faction Selection -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">3. Choose Your Asymmetric Faction</label>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="faction-selector">
+                        <!-- Iron Vanguard -->
+                        <button type="button" onclick="selectFaction('VANGUARD')" data-faction="VANGUARD" class="faction-btn p-4 rounded-2xl border-2 border-amber-400 bg-amber-500/15 text-left transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-2xl">🛡️</span>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-500/40">Military</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-amber-200">The Iron Vanguard</h3>
+                                <p class="text-xs text-amber-100/75 mt-1 leading-relaxed">Relentless legions forged in mountain steel. Built for decisive offensive strikes.</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-amber-500/25 space-y-1 text-[11px] text-amber-200">
+                                <div>⚔️ <strong>+1 Attack</strong> on all melee strikes</div>
+                                <div>🐎 <strong>-1 Ore/Gold</strong> cost for Militia & Knights</div>
+                            </div>
+                        </button>
+
+                        <!-- Sylvan Guild -->
+                        <button type="button" onclick="selectFaction('SYLVAN')" data-faction="SYLVAN" class="faction-btn p-4 rounded-2xl border border-stone-700 bg-stone-950/65 hover:border-amber-400/50 text-left transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-2xl">🌿</span>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40">Economy</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-stone-200">The Sylvan Guild</h3>
+                                <p class="text-xs text-stone-400 mt-1 leading-relaxed">Master foresters and trade barons who turn woodland borders into booming empires.</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-stone-800 space-y-1 text-[11px] text-emerald-300/90">
+                                <div>🪵 <strong>+1 Timber & +1 Gold</strong> from buildings</div>
+                                <div>🏹 <strong>+1 Defense</strong> for units in Forests</div>
+                            </div>
+                        </button>
+
+                        <!-- Astral Order -->
+                        <button type="button" onclick="selectFaction('ASTRAL')" data-faction="ASTRAL" class="faction-btn p-4 rounded-2xl border border-stone-700 bg-stone-950/65 hover:border-amber-400/50 text-left transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-2xl">🔮</span>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-500/40">Arcane Tech</span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-stone-200">The Astral Order</h3>
+                                <p class="text-xs text-stone-400 mt-1 leading-relaxed">Scholars of ancient ruins who wield ranged arcane artillery and swift research.</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-stone-800 space-y-1 text-[11px] text-indigo-300/90">
+                                <div>📜 <strong>-2 Gold</strong> cost on all Tech Research</div>
+                                <div>✨ <strong>Archmages</strong> replace Rangers (+1 Atk)</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Fog of War & Start -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-amber-500/20">
+                    <label class="flex items-center gap-2.5 cursor-pointer text-xs text-amber-200/90">
+                        <input type="checkbox" id="setup-fog" class="w-4 h-4 accent-amber-500 rounded">
+                        <span>Enable <strong>Fog of War</strong> (Scout unseen territories with units & outposts)</span>
+                    </label>
+
+                    <button onclick="startGame()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl btn-brass font-display font-bold text-sm sm:text-base tracking-wider flex items-center justify-center gap-2 shadow-xl">
+                        <span>👑</span>
+                        <span>ENTER AETHELGARD</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ACTIVE HEX BOARD GAME SCREEN ==================== -->
+        <section id="board-screen" class="hidden flex-grow flex flex-col lg:grid lg:grid-cols-12 gap-3">
+
+            <!-- LEFT / CENTER: Interactive Hex Map Canvas + Floating Action Dock (8 cols on lg) -->
+            <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-3">
+
+                <!-- Victory Progress Bar Strip -->
+                <div class="board-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                            <span id="p1-summary-label" class="font-bold text-blue-200">P1 (Vanguard)</span>
+                            <span id="p1-vp-pill" class="px-1.5 py-0.2 rounded bg-blue-950/90 border border-blue-500/40 text-blue-200 font-bold">2 VP</span>
+                            <span id="p1-terr-pill" class="text-stone-400">3 Hexes</span>
+                        </div>
+                        <span class="text-stone-600 font-bold">VS</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span id="p2-summary-label" class="font-bold text-rose-200">P2 (Sylvan)</span>
+                            <span id="p2-vp-pill" class="px-1.5 py-0.2 rounded bg-rose-950/90 border border-rose-500/40 text-rose-200 font-bold">2 VP</span>
+                            <span id="p2-terr-pill" class="text-stone-400">3 Hexes</span>
+                        </div>
+                    </div>
+                    <div class="text-amber-300/80 hidden sm:flex items-center gap-2">
+                        <span>🏆 Win: Capture Enemy Citadel • 25 VP • 60% Map (<span id="hegemony-target">22</span> Hexes) • Grand Wonder</span>
+                    </div>
+                </div>
+
+                <!-- Interactive SVG Hex Board Container -->
+                <div class="relative flex-grow min-h-[380px] sm:min-h-[470px] board-panel rounded-2xl overflow-hidden flex items-center justify-center p-1 sm:p-2">
+                    <svg id="hex-svg" class="w-full h-full max-h-[560px]" viewBox="0 0 820 560" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <!-- Subtle Parchment / Water Glow Filters -->
+                            <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+                                <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.55"/>
+                            </filter>
+                            <pattern id="waterPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                                <rect width="20" height="20" fill="#1e3a5f"/>
+                                <path d="M0 10 Q5 7 10 10 T20 10" fill="none" stroke="#2b5282" stroke-width="1.2"/>
+                            </pattern>
+                        </defs>
+                        <g id="hex-board-layer"></g>
+                        <g id="hex-overlay-layer"></g>
+                        <g id="hex-buildings-layer"></g>
+                        <g id="hex-units-layer"></g>
+                    </svg>
+
+                    <!-- Floating Combat Math Preview Tooltip (Shown when hovering an enemy in attack range) -->
+                    <div id="combat-preview" class="hidden pointer-events-none absolute top-3 left-3 parchment-card rounded-xl p-3 max-w-xs z-20 text-xs">
+                        <div class="font-display font-bold text-red-900 border-b border-amber-700/30 pb-1 mb-1.5 flex items-center justify-between">
+                            <span>⚔️ Tactical Battle Forecast</span>
+                            <span id="cp-range-tag" class="text-[10px] px-1.5 py-0.5 rounded bg-red-900 text-amber-100">Melee</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="p-1.5 rounded bg-blue-950/10 border border-blue-900/20">
+                                <div class="font-bold text-blue-950" id="cp-atk-name">Attacker</div>
+                                <div>Atk: <strong id="cp-atk-val">3</strong> <span id="cp-flank-note" class="text-emerald-800 font-semibold"></span></div>
+                                <div>Est. Dmg: <strong class="text-red-800" id="cp-dmg-dealt">3</strong></div>
+                            </div>
+                            <div class="p-1.5 rounded bg-red-950/10 border border-red-900/20">
+                                <div class="font-bold text-red-950" id="cp-def-name">Defender</div>
+                                <div>Def: <strong id="cp-def-val">1</strong> <span id="cp-terrain-note" class="text-amber-900 font-semibold"></span></div>
+                                <div>Counter: <strong class="text-red-800" id="cp-dmg-taken">1</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating Map Legend Pill -->
+                    <div class="hidden sm:flex absolute bottom-2.5 left-3 px-2.5 py-1 rounded-lg bg-stone-950/85 border border-amber-500/25 text-[10px] text-stone-300 items-center gap-2.5">
+                        <span>🌾 Plains (+2🪙)</span>
+                        <span>🌲 Forest (+2🪵)</span>
+                        <span>⛰️ Mountain (+2⛏️/+1🛡️)</span>
+                        <span>🏛️ Ruins (+3🪙/Relic)</span>
+                        <span>🌉 Bridge</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Command & Action Dock -->
+                <div class="board-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+                    <!-- Contextual Recruit & Build Controls -->
+                    <div id="command-dock-buttons" class="flex flex-wrap items-center gap-2">
+                        <!-- Dynamically populated based on selected hex -->
+                    </div>
+
+                    <!-- Alchemy & End Turn Controls -->
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button id="btn-alchemy" onclick="useAlchemyConvert()" class="hidden px-3 py-2 rounded-xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-xs font-semibold text-indigo-200 transition" title="Alchemy Tech: Convert 2 Timber + 2 Ore into 5 Gold (0 AP)">
+                            ⚗️ Transmute (2🪵+2⛏️ → 5🪙)
+                        </button>
+                        <button id="btn-end-turn" onclick="endPlayerTurn()" class="px-5 py-2.5 rounded-xl btn-brass font-display font-bold text-xs sm:text-sm tracking-wider flex items-center gap-2">
+                            <span>⏳ END TURN</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR: Tile Inspector & Chronicle Log (4 cols on lg) -->
+            <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
+
+                <!-- Selected Hex & Unit Inspector -->
+                <div class="board-panel rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between border-b border-amber-500/25 pb-2 mb-2.5">
+                        <h3 class="font-display text-xs font-bold uppercase tracking-wider text-amber-300">Hex & Unit Inspector</h3>
+                        <span id="insp-coords" class="text-[11px] text-stone-400">Select a tile</span>
+                    </div>
+                    <div id="inspector-body" class="text-xs space-y-2.5 min-h-[165px]">
+                        <p class="text-stone-400 italic py-6 text-center">Click any hex on the map to inspect its terrain, yields, buildings, or garrisoned units.</p>
+                    </div>
+                </div>
+
+                <!-- Royal Chronicle / Battle Log -->
+                <div class="board-panel rounded-2xl flex flex-col flex-grow overflow-hidden min-h-[240px] max-h-[380px]">
+                    <div class="px-3.5 py-2.5 border-b border-amber-500/25 flex items-center justify-between bg-stone-950/50">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <h3 class="font-display text-xs font-bold uppercase tracking-wider text-amber-300">Royal Chronicle</h3>
+                        </div>
+                        <span class="text-[10px] text-stone-400">Live Events</span>
+                    </div>
+                    <div id="battle-log" class="flex-grow overflow-y-auto p-3 space-y-2 text-xs">
+                        <!-- Event entries injected dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== 3. VICTORY / DEFEAT MODAL SCREEN ==================== -->
+        <section id="victory-screen" class="hidden my-auto max-w-2xl w-full mx-auto parchment-card rounded-2xl p-6 sm:p-8 text-center">
+            <div id="vic-icon" class="text-5xl mb-2">👑</div>
+            <div id="vic-type-badge" class="inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-900 text-amber-100 mb-2">DOMINATION VICTORY</div>
+            <h2 id="vic-title" class="font-display text-2xl sm:text-4xl font-black text-stone-900">THE IRON VANGUARD TRIUMPHS!</h2>
+            <p id="vic-desc" class="font-lore text-base sm:text-lg text-stone-800 mt-2 mb-6">The enemy Citadel has fallen, uniting Aethelgard under one sovereign banner.</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 text-left">
+                <div class="p-3 rounded-xl bg-amber-950/10 border border-amber-900/25">
+                    <div class="text-[10px] font-bold uppercase text-stone-600">Turns Played</div>
+                    <div id="stat-turns" class="font-display font-bold text-lg text-stone-900">12</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-950/10 border border-amber-900/25">
+                    <div class="text-[10px] font-bold uppercase text-stone-600">Final VP</div>
+                    <div id="stat-vp" class="font-display font-bold text-lg text-stone-900">26 VP</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-950/10 border border-amber-900/25">
+                    <div class="text-[10px] font-bold uppercase text-stone-600">Territories</div>
+                    <div id="stat-hexes" class="font-display font-bold text-lg text-stone-900">19 Hexes</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-950/10 border border-amber-900/25">
+                    <div class="text-[10px] font-bold uppercase text-stone-600">Tech Tier</div>
+                    <div id="stat-tech" class="font-display font-bold text-lg text-stone-900">Tier 4</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="startGame()" class="px-6 py-3 rounded-xl btn-brass font-display font-bold text-sm tracking-wider">
+                    ↻ PLAY NEW MAP
+                </button>
+                <button onclick="returnToLobby()" class="px-5 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-100 font-semibold text-sm transition">
+                    ⚙️ CHANGE FACTION / MODE
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 4-Tier Tech & Civic Tree Modal -->
+    <div id="tech-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="board-panel rounded-2xl max-w-3xl w-full p-5 sm:p-6 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-4">
+                <div>
+                    <h3 class="font-display text-lg sm:text-xl font-bold text-amber-300">📜 Royal Academy & Ascension Tree</h3>
+                    <p class="text-xs text-stone-300">Unlock all 4 Tiers to enable constructing the <strong>Grand Wonder</strong> (Ascension Victory). Costs 1 AP + Gold.</p>
+                </div>
+                <button onclick="toggleTechModal()" class="text-stone-400 hover:text-white text-xl px-2">✕</button>
+            </div>
+            <div id="tech-tree-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 4 Tiers injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Pass & Play Privacy Curtain Modal -->
+    <div id="pass-modal" class="hidden fixed inset-0 z-50 bg-stone-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="board-panel rounded-2xl max-w-md w-full p-6 text-center">
+            <div class="text-4xl mb-2">🛡️</div>
+            <h3 id="pass-title" class="font-display text-xl font-bold text-amber-300">Player 2's Turn</h3>
+            <p class="text-xs text-stone-300 mt-1 mb-5">Pass the device to the next Commander before revealing their territory and Fog of War.</p>
+            <button onclick="dismissPassModal()" class="w-full py-3 rounded-xl btn-brass font-display font-bold text-sm tracking-wider">
+                BEGIN TURN
+            </button>
+        </div>
+    </div>
+
+    <!-- Interactive Rules & Strategy Guide Modal -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-amber-800/30 pb-3 mb-4">
+                <h3 class="font-display text-xl font-bold text-stone-900">📖 Crown & Hex — Rules & Strategy Guide</h3>
+                <button onclick="toggleRulesModal()" class="text-stone-700 hover:text-black text-xl font-bold px-2">✕</button>
+            </div>
+            <div class="space-y-4 text-xs sm:text-sm text-stone-800 leading-relaxed">
+                <div>
+                    <h4 class="font-display font-bold text-amber-950 text-base">🏆 Three Paths to Victory</h4>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li><strong>Domination Victory:</strong> Move a unit onto the enemy's <strong>Capital Citadel</strong> after defeating its garrison.</li>
+                        <li><strong>Hegemony Victory:</strong> Control <strong>60% of all land hexes</strong> on the map OR accumulate <strong>25 Victory Points (VP)</strong>.</li>
+                        <li><strong>Ascension Victory:</strong> Research all <strong>4 Tech Tiers</strong> and construct the <strong>Grand Wonder</strong> on a controlled hex.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-display font-bold text-amber-950 text-base">⚡ Action Points (AP) & Economy</h4>
+                    <p class="mt-1">Each turn you receive <strong>3 AP</strong> (4 AP with Logistics) and harvest Gold 🪙, Timber 🪵, and Ore ⛏️ from every controlled hex and building.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li><strong>Move / Attack (1 AP):</strong> Units may move or attack once per turn. Moving onto an unguarded neutral hex claims it!</li>
+                        <li><strong>Recruit Unit (1 AP):</strong> Spawn units at your Capital Citadel or any Outpost.</li>
+                        <li><strong>Construct Building (1 AP):</strong> Build Outposts (claims adjacent hexes +1 Def), Markets (+2 Gold/turn), Foundries (+2 Ore/turn), or the Grand Wonder.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-display font-bold text-amber-950 text-base">⚔️ Tactical Combat & Flanking</h4>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li><strong>Flanking Bonus:</strong> Gain <strong>+1 Attack</strong> for every additional friendly unit adjacent to the enemy target!</li>
+                        <li><strong>Terrain & Fortifications:</strong> Mountains grant <strong>+1 Defense</strong>; Citadels & Outposts grant <strong>+1 Defense</strong>.</li>
+                        <li><strong>Ranged Strikes:</strong> Rangers & Astral Archmages attack from 2 hexes away (3 with Ballistics) without taking counter-attack damage!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+        <div id="toast-msg" class="px-4 py-2 rounded-xl bg-stone-950/95 border border-amber-400/70 text-amber-200 text-xs sm:text-sm font-medium shadow-2xl">
+            Notification
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. WEB AUDIO API TABLETOP SOUND SYNTHESIZER
+           ========================================================================== */
+        const SoundFX = {
+            ctx: null,
+            muted: false,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+            },
+            play(type) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                if (type === 'click') {
+                    // Wooden meeple tap
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } else if (type === 'build') {
+                    // Hammer & coin chime
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(780, now + 0.07);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } else if (type === 'attack') {
+                    // Sword clash / arcane burst
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.24);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'fanfare') {
+                    // Brass horn victory chord
+                    [261.6, 329.6, 392.0, 523.2].forEach((freq, idx) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.14, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.55);
+                        o.connect(g);
+                        g.connect(this.ctx.destination);
+                        o.start(now + idx * 0.09);
+                        o.stop(now + idx * 0.09 + 0.56);
+                    });
+                }
+            }
+        };
+
+        function toggleSound() {
+            SoundFX.muted = !SoundFX.muted;
+            document.getElementById('btn-sound').textContent = SoundFX.muted ? '🔇' : '🔊';
+            showToast(SoundFX.muted ? 'Sound effects muted' : 'Sound effects enabled');
+        }
+
+        /* ==========================================================================
+           2. FACTION, TERRAIN, UNIT, BUILDING & TECH DEFINITIONS
+           ========================================================================== */
+        const FACTIONS = {
+            VANGUARD: {
+                id: 'VANGUARD',
+                name: 'Iron Vanguard',
+                icon: '🛡️',
+                bonusText: '+1 Melee Attack; Militia & Knights cost -1 Gold',
+                rangedName: 'Ranger'
+            },
+            SYLVAN: {
+                id: 'SYLVAN',
+                name: 'Sylvan Guild',
+                icon: '🌿',
+                bonusText: '+1 Timber & +1 Gold per building; +1 Forest Defense',
+                rangedName: 'Ranger'
+            },
+            ASTRAL: {
+                id: 'ASTRAL',
+                name: 'Astral Order',
+                icon: '🔮',
+                bonusText: 'Tech costs -2 Gold; Ranged units are Archmages (+1 Atk)',
+                rangedName: 'Archmage'
+            }
+        };
+
+        const TERRAINS = {
+            PLAINS: { id: 'PLAINS', name: 'Golden Plains', color: '#8a9a5b', stroke: '#5c6b38', icon: '🌾', gold: 2, timber: 0, ore: 0, def: 0, passable: true },
+            FOREST: { id: 'FOREST', name: 'Ancient Woods', color: '#3b6e4c', stroke: '#244730', icon: '🌲', gold: 0, timber: 2, ore: 0, def: 0, passable: true },
+            MOUNTAIN: { id: 'MOUNTAIN', name: 'Ironcrag Peaks', color: '#6b7280', stroke: '#4b5563', icon: '⛰️', gold: 0, timber: 0, ore: 2, def: 1, passable: true },
+            RUINS: { id: 'RUINS', name: 'Astral Ruins', color: '#7c5c8a', stroke: '#543c60', icon: '🏛️', gold: 3, timber: 0, ore: 0, def: 0, passable: true },
+            BRIDGE: { id: 'BRIDGE', name: 'Stone Crossing', color: '#9c7c54', stroke: '#6b5335', icon: '🌉', gold: 1, timber: 0, ore: 0, def: 0, passable: true },
+            WATER: { id: 'WATER', name: 'Deep River', color: '#1e3a5f', stroke: '#152a45', icon: '🌊', gold: 0, timber: 0, ore: 0, def: 0, passable: false }
+        };
+
+        const UNIT_TYPES = {
+            MILITIA: { id: 'MILITIA', name: 'Militia', icon: '🗡️', hp: 6, maxHp: 6, atk: 2, def: 1, move: 2, range: 1, cost: { gold: 3, timber: 1, ore: 0 }, desc: 'Versatile infantry ideal for holding borders and flanking.' },
+            RANGER: { id: 'RANGER', name: 'Ranger', icon: '🏹', hp: 5, maxHp: 5, atk: 3, def: 0, move: 2, range: 2, cost: { gold: 4, timber: 2, ore: 0 }, desc: 'Strikes from 2 hexes away without taking melee counter-attacks.' },
+            KNIGHT: { id: 'KNIGHT', name: 'Knight', icon: '🐎', hp: 9, maxHp: 9, atk: 4, def: 2, move: 3, range: 1, cost: { gold: 6, timber: 0, ore: 3 }, desc: 'Heavily armored cavalry with 3-hex mobility and devastating charge.' }
+        };
+
+        const BUILDING_TYPES = {
+            CITADEL: { id: 'CITADEL', name: 'Capital Citadel', icon: '🏰', def: 1, vp: 2, gold: 2, timber: 1, ore: 1 },
+            OUTPOST: { id: 'OUTPOST', name: 'Watch Outpost', icon: '🗼', def: 1, vp: 1, gold: 0, timber: 0, ore: 0, cost: { gold: 3, timber: 3, ore: 0 }, desc: 'Claims all adjacent neutral hexes, +1 Defense, and recruits units.' },
+            MARKET: { id: 'MARKET', name: 'Trade Market', icon: '⚖️', def: 0, vp: 1, gold: 2, timber: 0, ore: 0, cost: { gold: 3, timber: 2, ore: 0 }, desc: 'Generates +2 Gold every turn and grants +1 Victory Point.' },
+            FOUNDRY: { id: 'FOUNDRY', name: 'Ore Foundry', icon: '⚒️', def: 0, vp: 1, gold: 0, timber: 0, ore: 2, cost: { gold: 4, timber: 2, ore: 0 }, desc: 'Generates +2 Ore every turn and grants +1 Victory Point.' },
+            WONDER: { id: 'WONDER', name: 'Grand Wonder', icon: '👑', def: 2, vp: 8, gold: 2, timber: 2, ore: 2, cost: { gold: 14, timber: 8, ore: 8 }, desc: 'Requires Tech Tier 4. Triggers instant Ascension Victory!' }
+        };
+
+        const TECH_TREE = [
+            { tier: 1, id: 'LOGISTICS', name: 'Tier I: Royal Logistics', cost: 5, icon: '🧭', desc: 'Gain +1 permanent Action Point (4 AP per turn) and +1 Unit Movement.' },
+            { tier: 2, id: 'MASONRY', name: 'Tier II: Citadel Masonry', cost: 7, icon: '🧱', desc: 'All friendly Citadels & Outposts grant +1 extra Defense and +1 VP each.' },
+            { tier: 3, id: 'BALLISTICS', name: 'Tier III: Arcane Ballistics', cost: 9, icon: '🎯', desc: 'Ranged units gain +1 Attack Range (3 hexes) and +1 Attack Power.' },
+            { tier: 4, id: 'ALCHEMY', name: 'Tier IV: Sovereign Alchemy', cost: 12, icon: '⚗️', desc: 'Unlocks Transmute (2🪵+2⛏️ → 5🪙) and enables building the Grand Wonder!' }
+        ];
+
+        /* ==========================================================================
+           3. GAME STATE & SETUP CONFIGURATION
+           ========================================================================== */
+        let setupConfig = {
+            mode: 'AI',
+            difficulty: 'NORMAL',
+            faction: 'VANGUARD'
+        };
+
+        let game = null;
+        const HEX_SIZE = 38;
+        const BOARD_COLS = 9;
+        const BOARD_ROWS = 7;
+
+        function selectMode(mode) {
+            SoundFX.play('click');
+            setupConfig.mode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === mode;
+                btn.className = active
+                    ? 'mode-btn p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-left transition'
+                    : 'mode-btn p-3 rounded-xl border border-stone-700 bg-stone-950/60 hover:border-amber-400/50 text-left transition';
+                btn.querySelector('div:first-child').className = active
+                    ? 'font-display font-bold text-sm text-amber-200'
+                    : 'font-display font-bold text-sm text-stone-200';
+            });
+            document.getElementById('ai-diff-box').style.opacity = mode === 'AI' ? '1' : '0.45';
+            document.getElementById('ai-diff-box').style.pointerEvents = mode === 'AI' ? 'auto' : 'none';
+        }
+
+        function selectDifficulty(diff) {
+            SoundFX.play('click');
+            setupConfig.difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                const active = btn.dataset.diff === diff;
+                btn.className = active
+                    ? 'diff-btn py-2.5 px-2 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-center transition'
+                    : 'diff-btn py-2.5 px-2 rounded-xl border border-stone-700 bg-stone-950/60 text-center transition';
+                btn.querySelector('div:first-child').className = active
+                    ? 'font-bold text-xs text-amber-300'
+                    : 'font-bold text-xs text-stone-200';
+            });
+        }
+
+        function selectFaction(faction) {
+            SoundFX.play('click');
+            setupConfig.faction = faction;
+            document.querySelectorAll('.faction-btn').forEach(btn => {
+                const active = btn.dataset.faction === faction;
+                btn.className = active
+                    ? 'faction-btn p-4 rounded-2xl border-2 border-amber-400 bg-amber-500/15 text-left transition flex flex-col justify-between'
+                    : 'faction-btn p-4 rounded-2xl border border-stone-700 bg-stone-950/65 hover:border-amber-400/50 text-left transition flex flex-col justify-between';
+                btn.querySelector('h3').className = active
+                    ? 'font-display font-bold text-base text-amber-200'
+                    : 'font-display font-bold text-base text-stone-200';
+            });
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('opacity-0');
+            box.classList.add('opacity-100');
+            clearTimeout(box._t);
+            box._t = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function returnToLobby() {
+            SoundFX.play('click');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            document.getElementById('board-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('in-game-hud').classList.add('hidden');
+            document.getElementById('hdr-turn-badge').classList.add('hidden');
+            document.getElementById('btn-tech-tree').classList.add('hidden');
+            document.getElementById('btn-fog-toggle').classList.add('hidden');
+            document.getElementById('btn-menu').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           4. HEX GEOMETRY & PROCEDURAL SYMMETRIC MAP GENERATOR
+           ========================================================================== */
+        function hexToPixel(col, row) {
+            const w = Math.sqrt(3) * HEX_SIZE;
+            const h = 2 * HEX_SIZE;
+            const x = 68 + col * w + (row % 2 === 1 ? w / 2 : 0);
+            const y = 58 + row * (h * 0.75);
+            return { x, y };
+        }
+
+        // Convert odd-r offset coordinates to cube coordinates for exact hex distance
+        function offsetToCube(col, row) {
+            const x = col - (row - (row & 1)) / 2;
+            const z = row;
+            const y = -x - z;
+            return { x, y, z };
+        }
+
+        function hexDistance(a, b) {
+            const ac = offsetToCube(a.col, a.row);
+            const bc = offsetToCube(b.col, b.row);
+            return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
+        }
+
+        function getNeighbors(hex) {
+            return game.hexes.filter(h => hexDistance(hex, h) === 1);
+        }
+
+        function startGame() {
+            SoundFX.play('build');
+            const p1Faction = setupConfig.faction;
+            const otherFactions = Object.keys(FACTIONS).filter(f => f !== p1Faction);
+            const p2Faction = otherFactions[Math.floor(Math.random() * otherFactions.length)];
+            const fogEnabled = document.getElementById('setup-fog').checked;
+
+            game = {
+                mode: setupConfig.mode,
+                difficulty: setupConfig.difficulty,
+                turn: 1,
+                currentPlayer: 1,
+                fogEnabled,
+                selectedHexId: null,
+                reachableHexIds: [],
+                attackableHexIds: [],
+                players: {
+                    1: {
+                        id: 1,
+                        name: setupConfig.mode === 'AI' ? 'Commander (You)' : 'Player 1',
+                        isAI: false,
+                        faction: p1Faction,
+                        color: '#3b82f6',
+                        stroke: '#93c5fd',
+                        gold: 7,
+                        timber: 5,
+                        ore: 3,
+                        ap: 3,
+                        maxAp: 3,
+                        techTier: 0,
+                        vp: 2
+                    },
+                    2: {
+                        id: 2,
+                        name: setupConfig.mode === 'AI' ? `AI ${FACTIONS[p2Faction].name}` : 'Player 2',
+                        isAI: setupConfig.mode === 'AI',
+                        faction: p2Faction,
+                        color: '#e11d48',
+                        stroke: '#fda4af',
+                        gold: setupConfig.mode === 'AI' && setupConfig.difficulty === 'HARD' ? 10 : 7,
+                        timber: 5,
+                        ore: 3,
+                        ap: 3,
+                        maxAp: 3,
+                        techTier: 0,
+                        vp: 2
+                    }
+                },
+                hexes: [],
+                units: [],
+                nextUnitId: 1
+            };
+
+            generateSymmetricMap();
+            recalculateVP();
+
+            // UI transitions
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('board-screen').classList.remove('hidden');
+            document.getElementById('in-game-hud').classList.remove('hidden');
+            document.getElementById('hdr-turn-badge').classList.remove('hidden');
+            document.getElementById('btn-tech-tree').classList.remove('hidden');
+            document.getElementById('btn-fog-toggle').classList.remove('hidden');
+            document.getElementById('btn-menu').classList.remove('hidden');
+            document.getElementById('btn-fog-toggle').innerHTML = `👁️ <span class="hidden md:inline">Fog: ${fogEnabled ? 'On' : 'Off'}</span>`;
+
+            document.getElementById('battle-log').innerHTML = '';
+            logEvent(`⚔️ Battle for Aethelgard begins! <strong>${game.players[1].name}</strong> (${FACTIONS[p1Faction].name}) vs <strong>${game.players[2].name}</strong> (${FACTIONS[p2Faction].name}).`, 'amber');
+
+            // Auto-select Player 1 Citadel
+            const p1Citadel = game.hexes.find(h => h.owner === 1 && h.building === 'CITADEL');
+            if (p1Citadel) selectHex(p1Citadel.id);
+
+            updateAllUI();
+        }
+
+        function generateSymmetricMap() {
+            const hexes = [];
+            let idCounter = 0;
+
+            for (let r = 0; r < BOARD_ROWS; r++) {
+                // Trim outer corners slightly for a clean hexagonal/diamond board silhouette
+                const startCol = (r === 0 || r === BOARD_ROWS - 1) ? 1 : 0;
+                const endCol = (r === 0 || r === BOARD_ROWS - 1) ? BOARD_COLS - 2 : BOARD_COLS - 1;
+
+                for (let c = startCol; c <= endCol; c++) {
+                    const pos = hexToPixel(c, r);
+                    hexes.push({
+                        id: idCounter++,
+                        col: c,
+                        row: r,
+                        x: pos.x,
+                        y: pos.y,
+                        terrain: 'PLAINS',
+                        owner: 0, // 0 = neutral, 1 = P1, 2 = P2
+                        building: null,
+                        relicCollected: false
+                    });
+                }
+            }
+
+            // Assign mirrored terrain features
+            const centerCol = Math.floor(BOARD_COLS / 2);
+            hexes.forEach(h => {
+                if (h.col < centerCol) {
+                    const mirror = hexes.find(m => m.row === h.row && m.col === (BOARD_COLS - 1 - h.col));
+                    let t = 'PLAINS';
+                    const roll = Math.random();
+                    if (roll < 0.24) t = 'FOREST';
+                    else if (roll < 0.42) t = 'MOUNTAIN';
+                    else if (roll < 0.52) t = 'RUINS';
+
+                    h.terrain = t;
+                    if (mirror) mirror.terrain = t;
+                } else if (h.col === centerCol) {
+                    // Central river with strategic stone bridges
+                    if (h.row === 1 || h.row === 3 || h.row === 5) {
+                        h.terrain = 'BRIDGE';
+                    } else if (h.row === 2 || h.row === 4) {
+                        h.terrain = 'WATER';
+                    } else {
+                        h.terrain = 'RUINS';
+                    }
+                }
+            });
+
+            game.hexes = hexes;
+
+            // Place Player 1 Capital Citadel (Left) & Player 2 Capital Citadel (Right)
+            const p1Cap = hexes.find(h => h.row === 3 && h.col === 1);
+            const p2Cap = hexes.find(h => h.row === 3 && h.col === BOARD_COLS - 2);
+
+            p1Cap.terrain = 'PLAINS';
+            p1Cap.owner = 1;
+            p1Cap.building = 'CITADEL';
+
+            p2Cap.terrain = 'PLAINS';
+            p2Cap.owner = 2;
+            p2Cap.building = 'CITADEL';
+
+            // Claim 2 adjacent starting hexes for each player and spawn starting Militia
+            const p1Adj = getNeighbors(p1Cap).filter(n => TERRAINS[n.terrain].passable).slice(0, 2);
+            p1Adj.forEach(n => { n.owner = 1; });
+
+            const p2Adj = getNeighbors(p2Cap).filter(n => TERRAINS[n.terrain].passable).slice(0, 2);
+            p2Adj.forEach(n => { n.owner = 2; });
+
+            spawnUnit(1, 'MILITIA', p1Cap.id);
+            if (p1Adj[0]) spawnUnit(1, 'RANGER', p1Adj[0].id);
+
+            spawnUnit(2, 'MILITIA', p2Cap.id);
+            if (p2Adj[0]) spawnUnit(2, 'RANGER', p2Adj[0].id);
+
+            const landCount = game.hexes.filter(h => TERRAINS[h.terrain].passable).length;
+            document.getElementById('hegemony-target').textContent = Math.ceil(landCount * 0.6);
+        }
+
+        function spawnUnit(ownerId, typeKey, hexId) {
+            const base = UNIT_TYPES[typeKey];
+            const player = game.players[ownerId];
+            const isAstralRanged = (typeKey === 'RANGER' && player.faction === 'ASTRAL');
+
+            game.units.push({
+                id: game.nextUnitId++,
+                owner: ownerId,
+                type: typeKey,
+                name: isAstralRanged ? 'Archmage' : base.name,
+                icon: isAstralRanged ? '🔮' : base.icon,
+                hp: base.hp,
+                maxHp: base.maxHp,
+                atk: base.atk + (isAstralRanged ? 1 : 0),
+                def: base.def,
+                move: base.move,
+                range: base.range,
+                hexId: hexId,
+                acted: false
+            });
+        }
+
+        /* ==========================================================================
+           5. VISIBILITY (FOG OF WAR) & HEX SELECTION / MOVEMENT / COMBAT
+           ========================================================================== */
+        function getVisibleHexIds(playerId) {
+            if (!game.fogEnabled) {
+                return new Set(game.hexes.map(h => h.id));
+            }
+            const visible = new Set();
+            game.hexes.forEach(h => {
+                if (h.owner === playerId) {
+                    visible.add(h.id);
+                    getNeighbors(h).forEach(n => visible.add(n.id));
+                }
+            });
+            game.units.filter(u => u.owner === playerId).forEach(u => {
+                const uHex = getHex(u.hexId);
+                game.hexes.forEach(h => {
+                    if (hexDistance(uHex, h) <= 2) visible.add(h.id);
+                });
+            });
+            return visible;
+        }
+
+        function getHex(id) {
+            return game.hexes.find(h => h.id === id);
+        }
+
+        function getUnitAt(hexId) {
+            return game.units.find(u => u.hexId === hexId);
+        }
+
+        function selectHex(hexId) {
+            const clickedHex = getHex(hexId);
+            if (!clickedHex) return;
+
+            const activeP = game.players[game.currentPlayer];
+
+            // If we have a friendly unit selected and clicked a valid move or attack target
+            if (!activeP.isAI && game.selectedHexId !== null) {
+                const selectedUnit = getUnitAt(game.selectedHexId);
+                if (selectedUnit && selectedUnit.owner === activeP.id && !selectedUnit.acted) {
+                    if (game.attackableHexIds.includes(hexId)) {
+                        executeAttack(selectedUnit, clickedHex);
+                        return;
+                    }
+                    if (game.reachableHexIds.includes(hexId)) {
+                        executeMove(selectedUnit, clickedHex);
+                        return;
+                    }
+                }
+            }
+
+            SoundFX.play('click');
+            game.selectedHexId = hexId;
+            computeSelectedUnitOverlays();
+            updateAllUI();
+        }
+
+        function computeSelectedUnitOverlays() {
+            game.reachableHexIds = [];
+            game.attackableHexIds = [];
+            document.getElementById('combat-preview').classList.add('hidden');
+
+            if (game.selectedHexId === null) return;
+            const activeP = game.players[game.currentPlayer];
+            if (activeP.isAI || activeP.ap <= 0) return;
+
+            const unit = getUnitAt(game.selectedHexId);
+            if (!unit || unit.owner !== activeP.id || unit.acted) return;
+
+            const originHex = getHex(unit.hexId);
+            const bonusMove = activeP.techTier >= 1 ? 1 : 0;
+            const bonusRange = (unit.type === 'RANGER' && activeP.techTier >= 3) ? 1 : 0;
+            const effectiveMove = unit.move + bonusMove;
+            const effectiveRange = unit.range + bonusRange;
+
+            // BFS for reachable empty passable hexes
+            const visited = new Set([originHex.id]);
+            let frontier = [originHex];
+            for (let step = 1; step <= effectiveMove; step++) {
+                const nextFrontier = [];
+                frontier.forEach(curr => {
+                    getNeighbors(curr).forEach(n => {
+                        if (!visited.has(n.id) && TERRAINS[n.terrain].passable && !getUnitAt(n.id)) {
+                            visited.add(n.id);
+                            game.reachableHexIds.push(n.id);
+                            nextFrontier.push(n);
+                        }
+                    });
+                });
+                frontier = nextFrontier;
+            }
+
+            // Find enemy units within effective attack range
+            game.units.forEach(enemy => {
+                if (enemy.owner !== activeP.id) {
+                    const eHex = getHex(enemy.hexId);
+                    if (hexDistance(originHex, eHex) <= effectiveRange) {
+                        game.attackableHexIds.push(eHex.id);
+                    }
+                }
+            });
+        }
+
+        function executeMove(unit, destHex) {
+            const player = game.players[unit.owner];
+            if (player.ap < 1) {
+                showToast('Not enough Action Points!');
+                return;
+            }
+
+            SoundFX.play('click');
+            player.ap -= 1;
+            unit.hexId = destHex.id;
+            unit.acted = true;
+
+            // Claim hex if neutral or unguarded enemy territory
+            if (destHex.owner !== player.id) {
+                const prevOwner = destHex.owner;
+                destHex.owner = player.id;
+
+                // Check Ancient Ruins relic discovery!
+                if (destHex.terrain === 'RUINS' && !destHex.relicCollected) {
+                    destHex.relicCollected = true;
+                    player.gold += 4;
+                    player.vp += 1;
+                    logEvent(`✨ <strong>${player.name}</strong> explored Ancient Ruins and uncovered a Golden Relic (+4🪙, +1 VP)!`, 'amber');
+                }
+
+                // Check if enemy Capital Citadel was captured -> Domination Victory!
+                if (destHex.building === 'CITADEL' && prevOwner !== 0) {
+                    recalculateVP();
+                    updateAllUI();
+                    triggerVictory(player.id, 'DOMINATION', `The Capital Citadel of ${game.players[prevOwner].name} has been captured!`);
+                    return;
+                }
+            }
+
+            game.selectedHexId = destHex.id;
+            game.reachableHexIds = [];
+            game.attackableHexIds = [];
+            recalculateVP();
+            updateAllUI();
+            checkVictoryConditions(player.id);
+        }
+
+        function calculateCombatStats(attacker, targetHex) {
+            const defender = getUnitAt(targetHex.id);
+            const atkPlayer = game.players[attacker.owner];
+            const defPlayer = game.players[defender.owner];
+            const atkHex = getHex(attacker.hexId);
+            const dist = hexDistance(atkHex, targetHex);
+            const isRanged = dist > 1;
+
+            // Attacker Power
+            let totalAtk = attacker.atk;
+            if (!isRanged && atkPlayer.faction === 'VANGUARD') totalAtk += 1;
+            if (isRanged && atkPlayer.techTier >= 3) totalAtk += 1;
+
+            // Flanking Bonus: +1 Atk for each other friendly unit adjacent to defender
+            const flankingAllies = getNeighbors(targetHex).filter(n => {
+                const u = getUnitAt(n.id);
+                return u && u.owner === attacker.owner && u.id !== attacker.id;
+            }).length;
+            totalAtk += flankingAllies;
+
+            // Defender Armor / Terrain / Building Bonus
+            let totalDef = defender.def + TERRAINS[targetHex.terrain].def;
+            if (targetHex.terrain === 'FOREST' && defPlayer.faction === 'SYLVAN') totalDef += 1;
+            if (targetHex.building) {
+                totalDef += BUILDING_TYPES[targetHex.building].def;
+                if (defPlayer.techTier >= 2 && (targetHex.building === 'CITADEL' || targetHex.building === 'OUTPOST')) {
+                    totalDef += 1;
+                }
+            }
+
+            const dmgDealt = Math.max(1, totalAtk - Math.floor(totalDef * 0.5));
+            const dmgTaken = isRanged ? 0 : Math.max(1, defender.atk - Math.floor(attacker.def * 0.5));
+
+            return { totalAtk, totalDef, flankingAllies, dmgDealt, dmgTaken, isRanged };
+        }
+
+        function executeAttack(attacker, targetHex) {
+            const atkPlayer = game.players[attacker.owner];
+            const defender = getUnitAt(targetHex.id);
+            if (!defender || atkPlayer.ap < 1) return;
+
+            SoundFX.play('attack');
+            atkPlayer.ap -= 1;
+            attacker.acted = true;
+
+            const stats = calculateCombatStats(attacker, targetHex);
+            defender.hp -= stats.dmgDealt;
+
+            let logMsg = `⚔️ <strong>${atkPlayer.name}'s ${attacker.name}</strong> struck <strong>${defender.name}</strong> for <strong>${stats.dmgDealt} dmg</strong>${stats.flankingAllies > 0 ? ` (+${stats.flankingAllies} Flank)` : ''}.`;
+
+            if (defender.hp <= 0) {
+                game.units = game.units.filter(u => u.id !== defender.id);
+                atkPlayer.vp += 1;
+                logMsg += ` <strong>${defender.name} defeated!</strong> (+1 VP)`;
+
+                // Melee attackers advance into the conquered hex!
+                if (!stats.isRanged) {
+                    attacker.hexId = targetHex.id;
+                    const prevOwner = targetHex.owner;
+                    targetHex.owner = atkPlayer.id;
+                    game.selectedHexId = targetHex.id;
+
+                    if (targetHex.building === 'CITADEL' && prevOwner !== 0) {
+                        logEvent(logMsg, 'red');
+                        recalculateVP();
+                        updateAllUI();
+                        triggerVictory(atkPlayer.id, 'DOMINATION', `The Capital Citadel of ${game.players[prevOwner].name} has fallen!`);
+                        return;
+                    }
+                }
+            } else if (!stats.isRanged) {
+                // Defender counter-attacks in melee
+                attacker.hp -= stats.dmgTaken;
+                logMsg += ` Counter-attack dealt ${stats.dmgTaken} dmg.`;
+                if (attacker.hp <= 0) {
+                    game.units = game.units.filter(u => u.id !== attacker.id);
+                    game.players[defender.owner].vp += 1;
+                    logMsg += ` <strong>${attacker.name} fell in battle!</strong>`;
+                    game.selectedHexId = null;
+                }
+            }
+
+            logEvent(logMsg, 'red');
+            game.reachableHexIds = [];
+            game.attackableHexIds = [];
+            recalculateVP();
+            updateAllUI();
+            checkVictoryConditions(atkPlayer.id);
+        }
+
+        /* ==========================================================================
+           6. RECRUITMENT, CONSTRUCTION & TECH RESEARCH
+           ========================================================================== */
+        function getUnitCost(player, typeKey) {
+            const base = { ...UNIT_TYPES[typeKey].cost };
+            if (player.faction === 'VANGUARD' && (typeKey === 'MILITIA' || typeKey === 'KNIGHT')) {
+                base.gold = Math.max(1, base.gold - 1);
+            }
+            return base;
+        }
+
+        function recruitUnit(typeKey) {
+            const player = game.players[game.currentPlayer];
+            const hex = getHex(game.selectedHexId);
+            if (!hex || hex.owner !== player.id || (hex.building !== 'CITADEL' && hex.building !== 'OUTPOST')) return;
+            if (getUnitAt(hex.id)) {
+                showToast('This hex already has a unit stationed on it!');
+                return;
+            }
+            if (player.ap < 1) {
+                showToast('Requires 1 Action Point!');
+                return;
+            }
+
+            const cost = getUnitCost(player, typeKey);
+            if (player.gold < cost.gold || player.timber < cost.timber || player.ore < cost.ore) {
+                showToast('Insufficient resources to recruit this unit!');
+                return;
+            }
+
+            SoundFX.play('build');
+            player.ap -= 1;
+            player.gold -= cost.gold;
+            player.timber -= cost.timber;
+            player.ore -= cost.ore;
+
+            spawnUnit(player.id, typeKey, hex.id);
+            const spawned = getUnitAt(hex.id);
+            spawned.acted = true; // Summoning sickness on turn recruited
+
+            logEvent(`🛡️ <strong>${player.name}</strong> recruited a <strong>${spawned.name}</strong>.`, 'blue');
+            updateAllUI();
+        }
+
+        function constructBuilding(bKey) {
+            const player = game.players[game.currentPlayer];
+            const hex = getHex(game.selectedHexId);
+            if (!hex || hex.owner !== player.id || hex.building) return;
+            if (bKey === 'WONDER' && player.techTier < 4) {
+                showToast('Requires Tier IV Technology to build the Grand Wonder!');
+                return;
+            }
+            if (player.ap < 1) {
+                showToast('Requires 1 Action Point!');
+                return;
+            }
+
+            const bInfo = BUILDING_TYPES[bKey];
+            if (player.gold < bInfo.cost.gold || player.timber < bInfo.cost.timber || player.ore < bInfo.cost.ore) {
+                showToast('Insufficient resources to construct this building!');
+                return;
+            }
+
+            SoundFX.play('build');
+            player.ap -= 1;
+            player.gold -= bInfo.cost.gold;
+            player.timber -= bInfo.cost.timber;
+            player.ore -= bInfo.cost.ore;
+            hex.building = bKey;
+
+            if (bKey === 'OUTPOST') {
+                // Outpost claims adjacent neutral hexes!
+                getNeighbors(hex).forEach(n => {
+                    if (n.owner === 0 && TERRAINS[n.terrain].passable) {
+                        n.owner = player.id;
+                    }
+                });
+            }
+
+            logEvent(`🏗️ <strong>${player.name}</strong> constructed a <strong>${bInfo.name}</strong>!`, 'amber');
+            recalculateVP();
+            updateAllUI();
+
+            if (bKey === 'WONDER') {
+                triggerVictory(player.id, 'ASCENSION', `${player.name} completed the Grand Wonder and ascended to eternal glory!`);
+                return;
+            }
+            checkVictoryConditions(player.id);
+        }
+
+        function getTechCost(player, tech) {
+            return Math.max(2, tech.cost - (player.faction === 'ASTRAL' ? 2 : 0));
+        }
+
+        function researchNextTech() {
+            const player = game.players[game.currentPlayer];
+            if (player.techTier >= 4) return;
+            const nextTech = TECH_TREE[player.techTier];
+            const cost = getTechCost(player, nextTech);
+
+            if (player.ap < 1) {
+                showToast('Requires 1 Action Point!');
+                return;
+            }
+            if (player.gold < cost) {
+                showToast(`Requires ${cost} Gold to research!`);
+                return;
+            }
+
+            SoundFX.play('build');
+            player.ap -= 1;
+            player.gold -= cost;
+            player.techTier += 1;
+
+            if (nextTech.id === 'LOGISTICS') {
+                player.maxAp = 4;
+                player.ap += 1;
+            }
+
+            logEvent(`📜 <strong>${player.name}</strong> researched <strong>${nextTech.name}</strong>!`, 'indigo');
+            recalculateVP();
+            renderTechModal();
+            updateAllUI();
+        }
+
+        function useAlchemyConvert() {
+            const player = game.players[game.currentPlayer];
+            if (player.techTier < 4) return;
+            if (player.timber < 2 || player.ore < 2) {
+                showToast('Requires 2 Timber & 2 Ore to transmute!');
+                return;
+            }
+            SoundFX.play('build');
+            player.timber -= 2;
+            player.ore -= 2;
+            player.gold += 5;
+            logEvent(`⚗️ <strong>${player.name}</strong> transmuted 2🪵 + 2⛏️ into <strong>5🪙 Gold</strong>!`, 'indigo');
+            updateAllUI();
+        }
+
+        /* ==========================================================================
+           7. INCOME, TURN CYCLING & TACTICAL AI COMMANDER
+           ========================================================================== */
+        function calculateIncome(playerId) {
+            const player = game.players[playerId];
+            let gold = 1, timber = 1, ore = 0; // Base royal stipend
+
+            game.hexes.forEach(h => {
+                if (h.owner === playerId) {
+                    const t = TERRAINS[h.terrain];
+                    gold += t.gold;
+                    timber += t.timber;
+                    ore += t.ore;
+
+                    if (h.building) {
+                        const b = BUILDING_TYPES[h.building];
+                        gold += b.gold;
+                        timber += b.timber;
+                        ore += b.ore;
+                        if (player.faction === 'SYLVAN') {
+                            gold += 1;
+                            timber += 1;
+                        }
+                    }
+                }
+            });
+            return { gold, timber, ore };
+        }
+
+        function recalculateVP() {
+            [1, 2].forEach(pid => {
+                const p = game.players[pid];
+                const ownedHexes = game.hexes.filter(h => h.owner === pid);
+                let buildingVp = 0;
+                ownedHexes.forEach(h => {
+                    if (h.building) {
+                        buildingVp += BUILDING_TYPES[h.building].vp;
+                        if (p.techTier >= 2 && (h.building === 'CITADEL' || h.building === 'OUTPOST')) {
+                            buildingVp += 1;
+                        }
+                    }
+                });
+                const territoryVp = Math.floor(ownedHexes.length / 2);
+                const techVp = p.techTier * 2;
+                // Keep combat/relic bonus VPs tracked separately via delta or compute cleanly
+                p.baseBoardVp = buildingVp + territoryVp + techVp;
+                if (p.bonusVp === undefined) p.bonusVp = 0;
+                p.vp = p.baseBoardVp + p.bonusVp;
+            });
+        }
+
+        function endPlayerTurn() {
+            SoundFX.play('click');
+            document.getElementById('combat-preview').classList.add('hidden');
+            game.selectedHexId = null;
+            game.reachableHexIds = [];
+            game.attackableHexIds = [];
+
+            if (game.currentPlayer === 1) {
+                startTurnForPlayer(2);
+            } else {
+                game.turn += 1;
+                startTurnForPlayer(1);
+            }
+        }
+
+        function startTurnForPlayer(pid) {
+            game.currentPlayer = pid;
+            const player = game.players[pid];
+
+            // Collect income & refresh AP & reset unit actions
+            const inc = calculateIncome(pid);
+            player.gold += inc.gold;
+            player.timber += inc.timber;
+            player.ore += inc.ore;
+            player.ap = player.maxAp;
+
+            game.units.filter(u => u.owner === pid).forEach(u => {
+                u.acted = false;
+                // Heal +1 HP if stationed on a friendly Citadel or Outpost
+                const h = getHex(u.hexId);
+                if (h && h.owner === pid && (h.building === 'CITADEL' || h.building === 'OUTPOST') && u.hp < u.maxHp) {
+                    u.hp = Math.min(u.maxHp, u.hp + 1);
+                }
+            });
+
+            recalculateVP();
+            updateAllUI();
+
+            if (checkVictoryConditions(pid)) return;
+
+            if (player.isAI) {
+                logEvent(`🤖 <strong>${player.name}</strong> is planning their maneuvers...`, 'stone');
+                setTimeout(() => runAITurn(player), 650);
+            } else if (game.mode === 'PVP') {
+                document.getElementById('pass-title').textContent = `${player.name} (${FACTIONS[player.faction].name})`;
+                document.getElementById('pass-modal').classList.remove('hidden');
+            } else {
+                const cap = game.hexes.find(h => h.owner === pid && h.building === 'CITADEL');
+                if (cap) selectHex(cap.id);
+            }
+        }
+
+        function dismissPassModal() {
+            SoundFX.play('click');
+            document.getElementById('pass-modal').classList.add('hidden');
+            const cap = game.hexes.find(h => h.owner === game.currentPlayer && h.building === 'CITADEL');
+            if (cap) selectHex(cap.id);
+        }
+
+        /* ==========================================================================
+           8. SMART TACTICAL AI COMMANDER
+           ========================================================================== */
+        function runAITurn(ai) {
+            if (!game || game.currentPlayer !== ai.id) return;
+
+            // Step 1: Research Tech if affordable and strategic
+            if (ai.ap > 0 && ai.techTier < 4) {
+                const nextTech = TECH_TREE[ai.techTier];
+                const tCost = getTechCost(ai, nextTech);
+                if (ai.gold >= tCost + 3) {
+                    ai.ap -= 1;
+                    ai.gold -= tCost;
+                    ai.techTier += 1;
+                    if (nextTech.id === 'LOGISTICS') {
+                        ai.maxAp = 4;
+                        ai.ap += 1;
+                    }
+                    logEvent(`📜 <strong>${ai.name}</strong> researched <strong>${nextTech.name}</strong>!`, 'indigo');
+                    recalculateVP();
+                    updateAllUI();
+                }
+            }
+
+            // Step 2: Execute Unit Attacks & Strategic Moves
+            const aiUnits = game.units.filter(u => u.owner === ai.id);
+            const enemyCap = game.hexes.find(h => h.owner === 1 && h.building === 'CITADEL');
+
+            for (const unit of aiUnits) {
+                if (ai.ap <= 0 || unit.acted) continue;
+                const uHex = getHex(unit.hexId);
+                const bonusRange = (unit.type === 'RANGER' && ai.techTier >= 3) ? 1 : 0;
+                const effRange = unit.range + bonusRange;
+
+                // Priority A: Attack any enemy unit in range (prioritizing low HP or high threat)
+                const targets = game.units.filter(e => e.owner === 1 && hexDistance(uHex, getHex(e.hexId)) <= effRange);
+                if (targets.length > 0) {
+                    targets.sort((a, b) => a.hp - b.hp);
+                    const targetHex = getHex(targets[0].hexId);
+                    executeAttack(unit, targetHex);
+                    if (checkVictoryConditions(ai.id)) return;
+                    continue;
+                }
+
+                // Priority B: Move toward enemy Citadel or high-value uncaptured Ruins/Mountains
+                const bonusMove = ai.techTier >= 1 ? 1 : 0;
+                const effMove = unit.move + bonusMove;
+                const moveOptions = game.hexes.filter(h =>
+                    TERRAINS[h.terrain].passable &&
+                    !getUnitAt(h.id) &&
+                    hexDistance(uHex, h) >= 1 &&
+                    hexDistance(uHex, h) <= effMove
+                );
+
+                if (moveOptions.length > 0) {
+                    moveOptions.sort((a, b) => {
+                        let scoreA = -hexDistance(a, enemyCap) * 3;
+                        let scoreB = -hexDistance(b, enemyCap) * 3;
+                        if (a.owner !== ai.id) scoreA += 4;
+                        if (b.owner !== ai.id) scoreB += 4;
+                        if (a.terrain === 'RUINS' && !a.relicCollected) scoreA += 8;
+                        if (b.terrain === 'RUINS' && !b.relicCollected) scoreB += 8;
+                        return scoreB - scoreA;
+                    });
+                    executeMove(unit, moveOptions[0]);
+                    if (checkVictoryConditions(ai.id)) return;
+                }
+            }
+
+            // Step 3: Recruit Reinforcements or Construct Economic Buildings
+            if (ai.ap > 0) {
+                const spawnHexes = game.hexes.filter(h =>
+                    h.owner === ai.id &&
+                    (h.building === 'CITADEL' || h.building === 'OUTPOST') &&
+                    !getUnitAt(h.id)
+                );
+
+                if (spawnHexes.length > 0) {
+                    const targetHex = spawnHexes[0];
+                    const choices = ['KNIGHT', 'RANGER', 'MILITIA'];
+                    for (const cKey of choices) {
+                        const cost = getUnitCost(ai, cKey);
+                        if (ai.gold >= cost.gold && ai.timber >= cost.timber && ai.ore >= cost.ore) {
+                            ai.ap -= 1;
+                            ai.gold -= cost.gold;
+                            ai.timber -= cost.timber;
+                            ai.ore -= cost.ore;
+                            spawnUnit(ai.id, cKey, targetHex.id);
+                            logEvent(`🛡️ <strong>${ai.name}</strong> deployed a <strong>${UNIT_TYPES[cKey].name}</strong>.`, 'rose');
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (ai.ap > 0) {
+                const emptyOwned = game.hexes.filter(h => h.owner === ai.id && !h.building && TERRAINS[h.terrain].passable);
+                if (emptyOwned.length > 0) {
+                    const buildChoice = ai.gold >= 4 && ai.timber >= 2 ? 'FOUNDRY' : 'MARKET';
+                    const bInfo = BUILDING_TYPES[buildChoice];
+                    if (ai.gold >= bInfo.cost.gold && ai.timber >= bInfo.cost.timber) {
+                        ai.ap -= 1;
+                        ai.gold -= bInfo.cost.gold;
+                        ai.timber -= bInfo.cost.timber;
+                        emptyOwned[0].building = buildChoice;
+                        logEvent(`🏗️ <strong>${ai.name}</strong> built a <strong>${bInfo.name}</strong>.`, 'rose');
+                    }
+                }
+            }
+
+            recalculateVP();
+            updateAllUI();
+            if (!checkVictoryConditions(ai.id)) {
+                setTimeout(() => {
+                    game.turn += 1;
+                    startTurnForPlayer(1);
+                }, 600);
+            }
+        }
+
+        /* ==========================================================================
+           9. VICTORY CHECKS
+           ========================================================================== */
+        function checkVictoryConditions(pid) {
+            const player = game.players[pid];
+            const landHexes = game.hexes.filter(h => TERRAINS[h.terrain].passable);
+            const ownedLand = landHexes.filter(h => h.owner === pid);
+
+            if (player.vp >= 25) {
+                triggerVictory(pid, 'HEGEMONY', `${player.name} reached ${player.vp} Victory Points, establishing undisputed supremacy!`);
+                return true;
+            }
+            if (ownedLand.length >= Math.ceil(landHexes.length * 0.6)) {
+                triggerVictory(pid, 'HEGEMONY', `${player.name} conquered over 60% of Aethelgard's territories!`);
+                return true;
+            }
+            return false;
+        }
+
+        function triggerVictory(winnerId, type, description) {
+            SoundFX.play('fanfare');
+            const winner = game.players[winnerId];
+            const ownedCount = game.hexes.filter(h => h.owner === winnerId).length;
+
+            document.getElementById('vic-type-badge').textContent = `${type} VICTORY`;
+            document.getElementById('vic-title').textContent = `${winner.name.toUpperCase()} WINS!`;
+            document.getElementById('vic-desc').textContent = description;
+
+            document.getElementById('stat-turns').textContent = game.turn;
+            document.getElementById('stat-vp').textContent = `${winner.vp} VP`;
+            document.getElementById('stat-hexes').textContent = `${ownedCount} Hexes`;
+            document.getElementById('stat-tech').textContent = `Tier ${winner.techTier}`;
+
+            setTimeout(() => {
+                document.getElementById('board-screen').classList.add('hidden');
+                document.getElementById('victory-screen').classList.remove('hidden');
+            }, 650);
+        }
+
+        /* ==========================================================================
+           10. SVG HEX BOARD & UI RENDERING
+           ========================================================================== */
+        function getHexPoints(cx, cy, size) {
+            const pts = [];
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 180) * (60 * i - 30);
+                pts.push(`${(cx + size * Math.cos(angle)).toFixed(1)},${(cy + size * Math.sin(angle)).toFixed(1)}`);
+            }
+            return pts.join(' ');
+        }
+
+        function renderHexBoard() {
+            const boardLayer = document.getElementById('hex-board-layer');
+            const overlayLayer = document.getElementById('hex-overlay-layer');
+            const bldgLayer = document.getElementById('hex-buildings-layer');
+            const unitLayer = document.getElementById('hex-units-layer');
+
+            boardLayer.innerHTML = '';
+            overlayLayer.innerHTML = '';
+            bldgLayer.innerHTML = '';
+            unitLayer.innerHTML = '';
+
+            const viewPid = (game.mode === 'AI') ? 1 : game.currentPlayer;
+            const visibleSet = getVisibleHexIds(viewPid);
+
+            game.hexes.forEach(h => {
+                const isVisible = visibleSet.has(h.id);
+                const tInfo = TERRAINS[h.terrain];
+                const pts = getHexPoints(h.x, h.y, HEX_SIZE - 1.5);
+
+                // Base Hex Group
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'hex-group');
+                g.onclick = () => selectHex(h.id);
+
+                // Hover combat preview if enemy is attackable
+                if (game.attackableHexIds.includes(h.id) && isVisible) {
+                    g.onmouseenter = () => showCombatPreview(h);
+                    g.onmouseleave = () => document.getElementById('combat-preview').classList.add('hidden');
+                }
+
+                const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                poly.setAttribute('points', pts);
+                poly.setAttribute('class', 'hex-poly');
+                poly.setAttribute('fill', !isVisible ? '#171311' : (h.terrain === 'WATER' ? 'url(#waterPattern)' : tInfo.color));
+                poly.setAttribute('stroke', !isVisible ? '#29221d' : tInfo.stroke);
+                poly.setAttribute('stroke-width', '2');
+                g.appendChild(poly);
+
+                if (isVisible) {
+                    // Territory Ownership Border Tint
+                    if (h.owner !== 0) {
+                        const ownerP = game.players[h.owner];
+                        const ownerPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                        ownerPoly.setAttribute('points', getHexPoints(h.x, h.y, HEX_SIZE - 4.5));
+                        ownerPoly.setAttribute('fill', ownerP.color);
+                        ownerPoly.setAttribute('fill-opacity', '0.18');
+                        ownerPoly.setAttribute('stroke', ownerP.color);
+                        ownerPoly.setAttribute('stroke-width', '2.2');
+                        g.appendChild(ownerPoly);
+                    }
+
+                    // Terrain Emoji / Icon (if no building or unit obscures center)
+                    const unit = getUnitAt(h.id);
+                    if (!h.building && !unit) {
+                        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        txt.setAttribute('x', h.x);
+                        txt.setAttribute('y', h.y + 5);
+                        txt.setAttribute('text-anchor', 'middle');
+                        txt.setAttribute('font-size', '16');
+                        txt.setAttribute('opacity', '0.82');
+                        txt.textContent = tInfo.icon;
+                        g.appendChild(txt);
+                    }
+                } else {
+                    const fogTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    fogTxt.setAttribute('x', h.x);
+                    fogTxt.setAttribute('y', h.y + 4);
+                    fogTxt.setAttribute('text-anchor', 'middle');
+                    fogTxt.setAttribute('font-size', '12');
+                    fogTxt.setAttribute('fill', '#443a33');
+                    fogTxt.textContent = '?';
+                    g.appendChild(fogTxt);
+                }
+
+                boardLayer.appendChild(g);
+
+                // Highlights: Selected, Reachable Move, Attack Target
+                if (game.selectedHexId === h.id) {
+                    const selRing = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    selRing.setAttribute('points', getHexPoints(h.x, h.y, HEX_SIZE - 2.5));
+                    selRing.setAttribute('fill', 'none');
+                    selRing.setAttribute('stroke', '#facc15');
+                    selRing.setAttribute('class', 'hex-selected-ring pointer-events-none');
+                    overlayLayer.appendChild(selRing);
+                } else if (game.reachableHexIds.includes(h.id) && isVisible) {
+                    const movePoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    movePoly.setAttribute('points', getHexPoints(h.x, h.y, HEX_SIZE - 4));
+                    movePoly.setAttribute('fill', '#34d399');
+                    movePoly.setAttribute('fill-opacity', '0.28');
+                    movePoly.setAttribute('stroke', '#6ee7b7');
+                    movePoly.setAttribute('stroke-width', '2');
+                    movePoly.setAttribute('class', 'pointer-events-none');
+                    overlayLayer.appendChild(movePoly);
+                } else if (game.attackableHexIds.includes(h.id) && isVisible) {
+                    const atkPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    atkPoly.setAttribute('points', getHexPoints(h.x, h.y, HEX_SIZE - 4));
+                    atkPoly.setAttribute('fill', '#ef4444');
+                    atkPoly.setAttribute('fill-opacity', '0.35');
+                    atkPoly.setAttribute('stroke', '#fca5a5');
+                    atkPoly.setAttribute('stroke-width', '2.5');
+                    atkPoly.setAttribute('class', 'pointer-events-none');
+                    overlayLayer.appendChild(atkPoly);
+                }
+
+                // Render Buildings
+                if (isVisible && h.building) {
+                    const bInfo = BUILDING_TYPES[h.building];
+                    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    bg.setAttribute('class', 'pointer-events-none');
+
+                    const unitHere = getUnitAt(h.id);
+                    const bx = unitHere ? h.x - 14 : h.x;
+                    const by = unitHere ? h.y - 13 : h.y + 5;
+
+                    const bTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    bTxt.setAttribute('x', bx);
+                    bTxt.setAttribute('y', by);
+                    bTxt.setAttribute('text-anchor', 'middle');
+                    bTxt.setAttribute('font-size', unitHere ? '13' : '19');
+                    bTxt.textContent = bInfo.icon;
+                    bg.appendChild(bTxt);
+                    bldgLayer.appendChild(bg);
+                }
+
+                // Render Units
+                const unit = getUnitAt(h.id);
+                if (isVisible && unit) {
+                    const uOwner = game.players[unit.owner];
+                    const ug = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    ug.setAttribute('class', `pointer-events-none ${unit.owner === game.currentPlayer && !unit.acted ? 'unit-token-active' : ''}`);
+                    ug.setAttribute('filter', 'url(#dropShadow)');
+
+                    // Meeple / Token Base Disc
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', h.x);
+                    circle.setAttribute('cy', h.y - 1);
+                    circle.setAttribute('r', '15');
+                    circle.setAttribute('fill', uOwner.color);
+                    circle.setAttribute('stroke', unit.acted ? '#78716c' : '#fef08a');
+                    circle.setAttribute('stroke-width', unit.acted ? '1.5' : '2.2');
+                    ug.appendChild(circle);
+
+                    // Unit Icon
+                    const uIcon = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    uIcon.setAttribute('x', h.x);
+                    uIcon.setAttribute('y', h.y + 4);
+                    uIcon.setAttribute('text-anchor', 'middle');
+                    uIcon.setAttribute('font-size', '14');
+                    uIcon.textContent = unit.icon;
+                    ug.appendChild(uIcon);
+
+                    // HP Pill Badge below unit
+                    const hpBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    hpBg.setAttribute('x', h.x - 11);
+                    hpBg.setAttribute('y', h.y + 11);
+                    hpBg.setAttribute('width', '22');
+                    hpBg.setAttribute('height', '9');
+                    hpBg.setAttribute('rx', '4');
+                    hpBg.setAttribute('fill', '#1c1917');
+                    ug.appendChild(hpBg);
+
+                    const hpTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    hpTxt.setAttribute('x', h.x);
+                    hpTxt.setAttribute('y', h.y + 18);
+                    hpTxt.setAttribute('text-anchor', 'middle');
+                    hpTxt.setAttribute('font-size', '7.5');
+                    hpTxt.setAttribute('font-weight', 'bold');
+                    hpTxt.setAttribute('fill', unit.hp <= 2 ? '#f87171' : '#fde68a');
+                    hpTxt.textContent = `${unit.hp}/${unit.maxHp}`;
+                    ug.appendChild(hpTxt);
+
+                    unitLayer.appendChild(ug);
+                }
+            });
+        }
+
+        function showCombatPreview(targetHex) {
+            const attacker = getUnitAt(game.selectedHexId);
+            const defender = getUnitAt(targetHex.id);
+            if (!attacker || !defender) return;
+
+            const stats = calculateCombatStats(attacker, targetHex);
+            document.getElementById('cp-range-tag').textContent = stats.isRanged ? 'Ranged (No Counter)' : 'Melee Clash';
+            document.getElementById('cp-atk-name').textContent = attacker.name;
+            document.getElementById('cp-atk-val').textContent = stats.totalAtk;
+            document.getElementById('cp-flank-note').textContent = stats.flankingAllies > 0 ? `(+${stats.flankingAllies} Flank)` : '';
+            document.getElementById('cp-dmg-dealt').textContent = `${stats.dmgDealt} HP`;
+
+            document.getElementById('cp-def-name').textContent = defender.name;
+            document.getElementById('cp-def-val').textContent = stats.totalDef;
+            document.getElementById('cp-terrain-note').textContent = TERRAINS[targetHex.terrain].def > 0 || targetHex.building ? '(Fortified)' : '';
+            document.getElementById('cp-dmg-taken').textContent = stats.isRanged ? '0 HP' : `${stats.dmgTaken} HP`;
+
+            document.getElementById('combat-preview').classList.remove('hidden');
+        }
+
+        function updateAllUI() {
+            const activeP = game.players[game.currentPlayer];
+            const inc = calculateIncome(activeP.id);
+
+            document.getElementById('hdr-turn-badge').textContent = `Turn ${game.turn}`;
+            document.getElementById('active-player-name').textContent = `${activeP.name} (${FACTIONS[activeP.faction].name})`;
+            document.getElementById('active-player-dot').style.backgroundColor = activeP.color;
+
+            // Render AP Pips
+            const apPips = document.getElementById('ap-pips');
+            apPips.innerHTML = '';
+            for (let i = 0; i < activeP.maxAp; i++) {
+                const filled = i < activeP.ap;
+                const orb = document.createElement('span');
+                orb.className = `w-3 h-3 rounded-full border ${filled ? 'bg-amber-400 border-amber-200 shadow-[0_0_8px_#fbbf24]' : 'bg-stone-900 border-stone-600'}`;
+                apPips.appendChild(orb);
+            }
+
+            // Update Resources
+            document.getElementById('res-gold').textContent = activeP.gold;
+            document.getElementById('inc-gold').textContent = `(+${inc.gold})`;
+            document.getElementById('res-timber').textContent = activeP.timber;
+            document.getElementById('inc-timber').textContent = `(+${inc.timber})`;
+            document.getElementById('res-ore').textContent = activeP.ore;
+            document.getElementById('inc-ore').textContent = `(+${inc.ore})`;
+            document.getElementById('res-vp').textContent = activeP.vp;
+
+            document.getElementById('tech-tier-badge').textContent = `T${activeP.techTier}/4`;
+            document.getElementById('btn-alchemy').classList.toggle('hidden', activeP.techTier < 4 || activeP.isAI);
+            document.getElementById('btn-end-turn').disabled = activeP.isAI;
+
+            // Update Top Summary Strip
+            [1, 2].forEach(pid => {
+                const p = game.players[pid];
+                const hexCnt = game.hexes.filter(h => h.owner === pid).length;
+                document.getElementById(`p${pid}-summary-label`).textContent = `${p.name} (${FACTIONS[p.faction].icon})`;
+                document.getElementById(`p${pid}-vp-pill`).textContent = `${p.vp} VP`;
+                document.getElementById(`p${pid}-terr-pill`).textContent = `${hexCnt} Hexes`;
+            });
+
+            renderHexBoard();
+            renderInspectorAndDock();
+        }
+
+        function renderInspectorAndDock() {
+            const inspBody = document.getElementById('inspector-body');
+            const dock = document.getElementById('command-dock-buttons');
+            dock.innerHTML = '';
+
+            const activeP = game.players[game.currentPlayer];
+            const viewPid = (game.mode === 'AI') ? 1 : game.currentPlayer;
+            const visibleSet = getVisibleHexIds(viewPid);
+
+            if (game.selectedHexId === null) {
+                document.getElementById('insp-coords').textContent = 'None';
+                inspBody.innerHTML = `<p class="text-stone-400 italic py-6 text-center">Click any hex on the map to inspect terrain, buildings, or command units.</p>`;
+                dock.innerHTML = `<span class="text-xs text-amber-200/75">💡 Select your Citadel, Outpost, or Unit to take actions (3 AP/turn).</span>`;
+                return;
+            }
+
+            const hex = getHex(game.selectedHexId);
+            document.getElementById('insp-coords').textContent = `Hex (${hex.col + 1}, ${hex.row + 1})`;
+
+            if (!visibleSet.has(hex.id)) {
+                inspBody.innerHTML = `<p class="text-stone-400 italic py-6 text-center">🌫️ Unexplored Territory shrouded in Fog of War. Move a unit closer to scout.</p>`;
+                return;
+            }
+
+            const tInfo = TERRAINS[hex.terrain];
+            const ownerName = hex.owner === 0 ? 'Unclaimed Neutral' : game.players[hex.owner].name;
+            const bInfo = hex.building ? BUILDING_TYPES[hex.building] : null;
+            const unit = getUnitAt(hex.id);
+
+            inspBody.innerHTML = `
+                <div class="p-2.5 rounded-xl bg-stone-950/75 border border-stone-700/70">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-amber-200">${tInfo.icon} ${tInfo.name}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-stone-800 text-stone-300">${ownerName}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-300 mt-1">
+                        Yields: 🪙+${tInfo.gold} • 🪵+${tInfo.timber} • ⛏️+${tInfo.ore} ${tInfo.def > 0 ? `• 🛡️+${tInfo.def} Def` : ''}
+                    </div>
+                    ${hex.terrain === 'RUINS' ? `<div class="text-[11px] mt-1 ${hex.relicCollected ? 'text-stone-500' : 'text-purple-300 font-semibold'}">${hex.relicCollected ? 'Ancient Relic already claimed' : '✨ Unexplored Relic (+4🪙 & +1 VP on capture)'}</div>` : ''}
+                </div>
+
+                ${bInfo ? `
+                    <div class="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/35">
+                        <div class="font-bold text-amber-300">${bInfo.icon} ${bInfo.name}</div>
+                        <div class="text-[11px] text-amber-100/80 mt-0.5">+${bInfo.vp} VP • +${bInfo.def} Defense • +${bInfo.gold}🪙 +${bInfo.timber}🪵 +${bInfo.ore}⛏️</div>
+                    </div>
+                ` : ''}
+
+                ${unit ? `
+                    <div class="p-2.5 rounded-xl bg-stone-900/90 border ${unit.owner === 1 ? 'border-blue-500/40' : 'border-rose-500/40'}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-white">${unit.icon} ${unit.name} (${game.players[unit.owner].name})</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${unit.acted ? 'bg-stone-800 text-stone-400' : 'bg-emerald-950 text-emerald-300'}">${unit.acted ? 'Exhausted' : 'Ready'}</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 mt-1.5 text-[11px] text-center bg-stone-950/80 p-1.5 rounded-lg">
+                            <div>❤️ ${unit.hp}/${unit.maxHp}</div>
+                            <div>⚔️ ${unit.atk}</div>
+                            <div>🛡️ ${unit.def}</div>
+                            <div>👟 ${unit.move} (R${unit.range})</div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+
+            // Populate Action Dock if it's human's turn & hex belongs to active player
+            if (!activeP.isAI && hex.owner === activeP.id) {
+                // Case 1: Citadel or Outpost with no unit -> Recruit Units
+                if ((hex.building === 'CITADEL' || hex.building === 'OUTPOST') && !unit) {
+                    ['MILITIA', 'RANGER', 'KNIGHT'].forEach(uKey => {
+                        const uInfo = UNIT_TYPES[uKey];
+                        const cost = getUnitCost(activeP, uKey);
+                        const labelName = (uKey === 'RANGER' && activeP.faction === 'ASTRAL') ? 'Archmage' : uInfo.name;
+                        const btn = document.createElement('button');
+                        btn.className = 'px-3 py-2 rounded-xl btn-brass text-xs font-semibold flex items-center gap-1.5';
+                        btn.disabled = activeP.ap < 1 || activeP.gold < cost.gold || activeP.timber < cost.timber || activeP.ore < cost.ore;
+                        btn.innerHTML = `<span>${uKey === 'RANGER' && activeP.faction === 'ASTRAL' ? '🔮' : uInfo.icon}</span><span>Recruit ${labelName}</span><span class="text-[10px] opacity-85">(${cost.gold}🪙${cost.timber ? ` ${cost.timber}🪵` : ''}${cost.ore ? ` ${cost.ore}⛏️` : ''})</span>`;
+                        btn.onclick = () => recruitUnit(uKey);
+                        dock.appendChild(btn);
+                    });
+                }
+
+                // Case 2: Empty passable owned hex -> Construct Buildings
+                if (!hex.building && tInfo.passable) {
+                    ['OUTPOST', 'MARKET', 'FOUNDRY', 'WONDER'].forEach(bKey => {
+                        const b = BUILDING_TYPES[bKey];
+                        const btn = document.createElement('button');
+                        btn.className = `px-2.5 py-2 rounded-xl ${bKey === 'WONDER' ? 'bg-purple-950 hover:bg-purple-900 border border-purple-400/60 text-purple-100' : 'btn-brass'} text-xs font-semibold flex items-center gap-1`;
+                        const lockedWonder = (bKey === 'WONDER' && activeP.techTier < 4);
+                        btn.disabled = lockedWonder || activeP.ap < 1 || activeP.gold < b.cost.gold || activeP.timber < b.cost.timber || activeP.ore < b.cost.ore;
+                        btn.innerHTML = `<span>${b.icon}</span><span>${b.name}</span><span class="text-[10px] opacity-85">(${b.cost.gold}🪙 ${b.cost.timber}🪵${b.cost.ore ? ` ${b.cost.ore}⛏️` : ''})</span>`;
+                        btn.onclick = () => constructBuilding(bKey);
+                        dock.appendChild(btn);
+                    });
+                }
+
+                // Case 3: Friendly unit selected -> Hint for movement/combat
+                if (unit && unit.owner === activeP.id) {
+                    const hint = document.createElement('span');
+                    hint.className = 'text-xs text-emerald-300 font-medium';
+                    hint.textContent = unit.acted
+                        ? `⏳ ${unit.name} has already acted this turn.`
+                        : `✨ ${unit.name} ready! Click a green hex to move (1 AP) or red hex to attack (1 AP).`;
+                    dock.appendChild(hint);
+                }
+            } else if (!activeP.isAI) {
+                dock.innerHTML = `<span class="text-xs text-stone-400">Select one of your owned territories, buildings, or units to spend Action Points.</span>`;
+            }
+        }
+
+        function logEvent(html, tone = 'stone') {
+            const log = document.getElementById('battle-log');
+            const styles = {
+                stone: 'bg-stone-900/80 border-stone-700/70 text-stone-300',
+                amber: 'bg-amber-950/60 border-amber-500/40 text-amber-200',
+                blue: 'bg-blue-950/60 border-blue-500/40 text-blue-200',
+                rose: 'bg-rose-950/60 border-rose-500/40 text-rose-200',
+                red: 'bg-red-950/65 border-red-500/45 text-red-200',
+                indigo: 'bg-indigo-950/65 border-indigo-500/45 text-indigo-200'
+            };
+            const div = document.createElement('div');
+            div.className = `px-2.5 py-2 rounded-xl border leading-snug ${styles[tone] || styles.stone}`;
+            div.innerHTML = html;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        /* ==========================================================================
+           11. MODALS (TECH TREE, RULES, FOG TOGGLE)
+           ========================================================================== */
+        function toggleFogOfWar() {
+            SoundFX.play('click');
+            game.fogEnabled = !game.fogEnabled;
+            document.getElementById('btn-fog-toggle').innerHTML = `👁️ <span class="hidden md:inline">Fog: ${game.fogEnabled ? 'On' : 'Off'}</span>`;
+            renderHexBoard();
+        }
+
+        function toggleTechModal() {
+            SoundFX.play('click');
+            const modal = document.getElementById('tech-modal');
+            if (!modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                return;
+            }
+            renderTechModal();
+            modal.classList.remove('hidden');
+        }
+
+        function renderTechModal() {
+            const player = game.players[game.currentPlayer];
+            const grid = document.getElementById('tech-tree-grid');
+            grid.innerHTML = '';
+
+            TECH_TREE.forEach(t => {
+                const unlocked = player.techTier >= t.tier;
+                const isNext = player.techTier + 1 === t.tier;
+                const cost = getTechCost(player, t);
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border ${unlocked ? 'bg-emerald-950/40 border-emerald-500/50' : isNext ? 'bg-amber-950/35 border-amber-400/60' : 'bg-stone-950/70 border-stone-800 opacity-65'} flex flex-col justify-between gap-3`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-display font-bold text-sm ${unlocked ? 'text-emerald-300' : 'text-amber-200'}">${t.icon} ${t.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-900 text-emerald-200' : 'bg-stone-800 text-amber-300'}">${unlocked ? '✓ Researched' : `${cost}🪙 + 1 AP`}</span>
+                        </div>
+                        <p class="text-xs text-stone-300 leading-relaxed">${t.desc}</p>
+                    </div>
+                    ${isNext && !player.isAI ? `
+                        <button onclick="researchNextTech()" ${player.ap < 1 || player.gold < cost ? 'disabled' : ''} class="w-full py-2 rounded-lg btn-brass text-xs font-bold">
+                            🔬 Research Now (${cost}🪙, 1 AP)
+                        </button>
+                    ` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleRulesModal() {
+            SoundFX.play('click');
+            document.getElementById('rules-modal').classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>
